@@ -163,9 +163,9 @@ class ModePalette {
       accent: accent,
       glow: accent.withValues(alpha: glowAlpha),
       glowSoft: accent.withValues(alpha: glowAlpha * 0.5),
-      blobAlpha1: isNeon ? 0.5 : 0.55,
-      blobAlpha2: isNeon ? 0.32 : 0.45,
-      blobAlpha3: isNeon ? 0.3 : 0.45,
+      blobAlpha1: isNeon ? 0.22 : 0.30,
+      blobAlpha2: isNeon ? 0.15 : 0.24,
+      blobAlpha3: isNeon ? 0.13 : 0.24,
       glassButton: isNeon
           ? const Color(0xFF0A0A12).withValues(alpha: 0.58)
           : const Color(0xFFFFFDF9).withValues(alpha: 0.82),

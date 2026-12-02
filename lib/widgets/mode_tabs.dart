@@ -113,8 +113,17 @@ class BottomNav extends StatelessWidget {
         bottom: bottomInset > 0 ? bottomInset : 12,
       ),
       decoration: BoxDecoration(
-        color: palette.background.withValues(alpha: 0.88),
-        border: Border(top: BorderSide(color: palette.border, width: 1)),
+        // 用渐变淡出代替纯色块，避免在极光背景上切出一条生硬的黑色横带
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            palette.background.withValues(alpha: 0),
+            palette.background.withValues(alpha: 0.72),
+            palette.background.withValues(alpha: 0.96),
+          ],
+          stops: const [0.0, 0.45, 1.0],
+        ),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,

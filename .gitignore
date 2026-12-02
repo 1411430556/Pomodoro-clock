@@ -35,3 +35,6 @@ web-legacy/nohup.out
 # 本地临时
 .tmp/
 *.local
+
+# 仅用于本地预览的 web 目标，不参与构建
+/web/

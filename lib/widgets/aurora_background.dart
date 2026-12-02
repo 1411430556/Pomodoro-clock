@@ -49,7 +49,9 @@ class _AuroraBackgroundState extends State<AuroraBackground>
 
     return Stack(
       children: [
-        ColoredBox(color: palette.background),
+        // Stack 默认 StackFit.loose，无子节点的 ColoredBox 会被压成 0×0，
+        // 必须用 Positioned.fill 才能铺满整个背景
+        Positioned.fill(child: ColoredBox(color: palette.background)),
         if (!reduceMotion)
           AnimatedBuilder(
             animation: _controller,
