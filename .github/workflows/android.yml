@@ -80,13 +80,13 @@ jobs:
             exit 0
           fi
           echo "$KEYSTORE_BASE64" | base64 -d > android/release-key.jks
-          # 注意：heredoc 内容不能缩进，否则前导空格会写进属性值
-          cat > android/key.properties <<EOF
-storeFile=release-key.jks
-storePassword=$STORE_PASSWORD
-keyAlias=$KEY_ALIAS
-keyPassword=$KEY_PASSWORD
-EOF
+          # 不用 heredoc：run 块的缩进规则会让顶格的 heredoc 内容提前终止 YAML 块
+          {
+            echo "storeFile=release-key.jks"
+            echo "storePassword=$STORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > android/key.properties
           echo "签名配置已生成"
 
       - name: Build release APK
