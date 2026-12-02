@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import '../models/models.dart';
 import '../state/settings_controller.dart';
@@ -23,6 +24,30 @@ class SettingsSheet extends StatefulWidget {
 class _SettingsSheetState extends State<SettingsSheet> {
   SettingsController get _s => widget.settings;
   Settings get _v => _s.settings;
+
+  /// 从 APK 的 versionName 读取，随发布版本自动变化。
+  /// 读取是异步的，先给个占位，拿到后刷新。
+  String _appVersion = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadVersion();
+  }
+
+  Future<void> _loadVersion() async {
+    try {
+      final info = await PackageInfo.fromPlatform();
+      if (!mounted) return;
+      setState(() {
+        _appVersion = info.version.isEmpty ? info.buildNumber : info.version;
+      });
+    } catch (_) {
+      // 取不到就留空，不显示版本号也不影响使用
+      if (!mounted) return;
+      setState(() => _appVersion = '');
+    }
+  }
 
   void _patch(Settings next) => _s.patch(next);
 
@@ -99,41 +124,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
                   padding: const EdgeInsets.fromLTRB(22, 8, 22, 20),
                   shrinkWrap: true,
                   children: [
-                    _SectionLabel('时长', palette: palette),
-                    _NumberRow(
-                      title: '专注',
-                      hint: '一个番茄有多长',
-                      value: _v.focusMinutes,
-                      suffix: '分',
-                      min: 1,
-                      max: 90,
-                      palette: palette,
-                      onChanged: (v) =>
-                          _patch(_v.copyWith(focusMinutes: v)),
-                    ),
-                    _NumberRow(
-                      title: '短休息',
-                      hint: '番茄之间的喘息',
-                      value: _v.shortMinutes,
-                      suffix: '分',
-                      min: 1,
-                      max: 30,
-                      palette: palette,
-                      onChanged: (v) =>
-                          _patch(_v.copyWith(shortMinutes: v)),
-                    ),
-                    _NumberRow(
-                      title: '长休息',
-                      hint: '完成一组后的放松',
-                      value: _v.longMinutes,
-                      suffix: '分',
-                      min: 5,
-                      max: 60,
-                      step: 5,
-                      palette: palette,
-                      onChanged: (v) =>
-                          _patch(_v.copyWith(longMinutes: v)),
-                    ),
+                    _SectionLabel('节奏', palette: palette),
                     _NumberRow(
                       title: '长休间隔',
                       hint: '每几个番茄进入长休息',
@@ -220,7 +211,9 @@ class _SettingsSheetState extends State<SettingsSheet> {
                     const SizedBox(height: 18),
                     Center(
                       child: Text(
-                        '数据保存在本机，不会上传 · 番茄钟 v1.0',
+                        _appVersion.isEmpty
+                            ? '数据保存在本机，不会上传'
+                            : '数据保存在本机，不会上传 · 番茄钟 v$_appVersion',
                         style: TextStyle(
                           fontSize: 11,
                           color: palette.textFaint,
@@ -271,7 +264,6 @@ class _NumberRow extends StatelessWidget {
     required this.max,
     required this.palette,
     required this.onChanged,
-    this.step = 1,
   });
 
   final String title;
@@ -280,7 +272,6 @@ class _NumberRow extends StatelessWidget {
   final String suffix;
   final int min;
   final int max;
-  final int step;
   final Palette palette;
   final ValueChanged<int> onChanged;
 
@@ -322,7 +313,6 @@ class _NumberRow extends StatelessWidget {
               suffix: suffix,
               min: min,
               max: max,
-              step: step,
               palette: palette,
               onChanged: onChanged,
             ),
@@ -339,7 +329,6 @@ class _Stepper extends StatelessWidget {
     required this.suffix,
     required this.min,
     required this.max,
-    required this.step,
     required this.palette,
     required this.onChanged,
   });
@@ -348,7 +337,6 @@ class _Stepper extends StatelessWidget {
   final String suffix;
   final int min;
   final int max;
-  final int step;
   final Palette palette;
   final ValueChanged<int> onChanged;
 
@@ -370,7 +358,7 @@ class _Stepper extends StatelessWidget {
             enabled: value > min,
             palette: palette,
             onTap: () {
-              final next = (value - step).clamp(min, max);
+              final next = (value - 1).clamp(min, max);
               if (next != value) onChanged(next);
             },
           ),
@@ -404,7 +392,7 @@ class _Stepper extends StatelessWidget {
             enabled: value < max,
             palette: palette,
             onTap: () {
-              final next = (value + step).clamp(min, max);
+              final next = (value + 1).clamp(min, max);
               if (next != value) onChanged(next);
             },
           ),

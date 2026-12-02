@@ -73,7 +73,7 @@ class TimerController extends ChangeNotifier {
   }
 
   int _durationOf(TimerMode mode) =>
-      _settings.settings.minutesFor(mode) * 60 * 1000;
+      _settings.settings.durationFor(mode).inMilliseconds;
 
   TimerMode _nextModeAfter(TimerMode finished, int focusCount) {
     if (finished != TimerMode.focus) return TimerMode.focus;

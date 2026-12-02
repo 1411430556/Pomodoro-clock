@@ -11,6 +11,7 @@ import '../theme/app_theme.dart';
 import '../theme/mode_palette.dart';
 import '../utils/time_utils.dart';
 import '../widgets/celebration.dart';
+import '../widgets/duration_picker.dart';
 import '../widgets/mode_tabs.dart';
 import '../widgets/rolling_time.dart';
 import '../widgets/timer_ring.dart';
@@ -58,6 +59,35 @@ class _TimerScreenState extends State<TimerScreen> {
   void _handleFinish(FinishInfo info) {
     if (!info.wasFocus) return;
     setState(() => _celebrateTrigger++);
+  }
+
+  /// 点击中间的时间数字，弹出分钟/秒滚轮。
+  ///
+  /// 运行中不允许改时长，否则剩余时间与总时长会对不上。
+  Future<void> _openDurationPicker(Palette palette) async {
+    if (_timer.running) return;
+
+    final mode = _timer.mode;
+    final settings = widget.settings.settings;
+    final result = await showModalBottomSheet<DurationResult>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withValues(alpha: 0.5),
+      builder: (context) => DurationPickerSheet(
+        mode: mode,
+        palette: palette,
+        initialMinutes: settings.minutesFor(mode),
+        initialSeconds: settings.secondsFor(mode),
+      ),
+    );
+
+    if (result == null) return;
+    widget.settings.setDuration(
+      mode,
+      minutes: result.minutes,
+      seconds: result.seconds,
+    );
   }
 
   @override
@@ -125,6 +155,8 @@ class _TimerScreenState extends State<TimerScreen> {
                           taskTitle: activeTask?.title,
                           palette: palette,
                           ringSize: size,
+                          editable: !_timer.running,
+                          onTapTime: () => _openDurationPicker(palette),
                         ),
                       ],
                     ),
@@ -193,6 +225,8 @@ class _RingContent extends StatelessWidget {
     required this.taskTitle,
     required this.palette,
     required this.ringSize,
+    required this.editable,
+    required this.onTapTime,
   });
 
   final String label;
@@ -200,6 +234,8 @@ class _RingContent extends StatelessWidget {
   final String? taskTitle;
   final Palette palette;
   final double ringSize;
+  final bool editable;
+  final VoidCallback onTapTime;
 
   @override
   Widget build(BuildContext context) {
@@ -216,10 +252,44 @@ class _RingContent extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 6),
-        RollingTime(
-          text: timeText,
-          color: palette.text,
-          fontSize: ringSize * 0.235,
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: editable ? onTapTime : null,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              RollingTime(
+                text: timeText,
+                color: palette.text,
+                fontSize: ringSize * 0.235,
+              ),
+              const SizedBox(height: 6),
+              // 用一个小提示替代原来没有的可发现性：未运行时告诉用户这里能点
+              AnimatedOpacity(
+                duration: AppMetrics.fast,
+                opacity: editable ? 1 : 0,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.unfold_more_rounded,
+                      size: 13,
+                      color: palette.textFaint,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      '点击调整时长',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        color: palette.textFaint,
+                        letterSpacing: 0.4,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
         if (taskTitle != null) ...[
           const SizedBox(height: 8),

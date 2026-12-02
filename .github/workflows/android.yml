@@ -141,6 +141,37 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
 
+      # 从 CHANGELOG.md 抽出当前版本那一节作为 Release 正文。
+      # 找不到对应小节时回退到最近几条提交，避免 Release 正文为空。
+      - name: Extract release notes
+        id: notes
+        run: |
+          set -e
+          VERSION="${{ steps.version.outputs.version }}"
+          NOTES=$(awk -v ver="$VERSION" '
+            $0 ~ "^## \\[" ver "\\]" { inside = 1; next }
+            inside && /^## \[/ { exit }
+            inside { print }
+          ' CHANGELOG.md)
+
+          if [ -z "$(printf '%s' "$NOTES" | tr -d '[:space:]')" ]; then
+            echo "::warning::CHANGELOG.md 中没有找到 $VERSION 小节，回退到提交记录"
+            NOTES=$(git log --no-merges --pretty=format:'- %s' -10)
+          fi
+
+          {
+            echo "## 番茄钟 v$VERSION"
+            echo ""
+            printf '%s\n' "$NOTES"
+            echo ""
+            echo "---"
+            echo ""
+            echo "下载 \`pomodoro-$VERSION.apk\` 直接安装。"
+          } > release-notes.md
+
+          echo "----- 生成的 Release 正文 -----"
+          cat release-notes.md
+
       - name: Download release APK
         uses: actions/download-artifact@v4
         with:
@@ -157,15 +188,8 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.version.outputs.tag }}
-          name: 番茄钟 ${{ steps.version.outputs.version }}
-          body: |
-            ## 番茄钟 ${{ steps.version.outputs.version }}
-
-            下载 `pomodoro-${{ steps.version.outputs.version }}.apk` 直接安装。
-
-            - 修复设置按钮点击无反应
-            - 自定义时长立即生效
-            - 数据本地持久化，重启不丢
+          name: 番茄钟 v${{ steps.version.outputs.version }}
+          body_path: release-notes.md
           files: out/pomodoro-${{ steps.version.outputs.version }}.apk
           # 已存在的 tag 就更新该 Release 的附件，不报错
           fail_on_unmatched_files: true

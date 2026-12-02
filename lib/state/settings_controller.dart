@@ -7,12 +7,17 @@ import '../services/storage_service.dart';
 class SettingsController extends ChangeNotifier {
   SettingsController({StorageService? storage})
     : _storage = storage ?? StorageService.instance {
-    final stored = _storage.readJson(_key);
+    // 1.2.0 及更早的版本用 v1 这个 key，且没有秒字段；
+    // 优先读新 key，读不到再回退到旧 key，避免升级后用户设置被重置。
+    final stored = _storage.readJson(_key) ?? _storage.readJson(_legacyKey);
     if (stored != null) {
       _settings = Settings(
         focusMinutes: (stored['focusMinutes'] as num?)?.toInt() ?? 25,
+        focusSeconds: (stored['focusSeconds'] as num?)?.toInt() ?? 0,
         shortMinutes: (stored['shortMinutes'] as num?)?.toInt() ?? 5,
+        shortSeconds: (stored['shortSeconds'] as num?)?.toInt() ?? 0,
         longMinutes: (stored['longMinutes'] as num?)?.toInt() ?? 15,
+        longSeconds: (stored['longSeconds'] as num?)?.toInt() ?? 0,
         longEvery: (stored['longEvery'] as num?)?.toInt() ?? 4,
         autoStartBreak: stored['autoStartBreak'] as bool? ?? true,
         autoStartFocus: stored['autoStartFocus'] as bool? ?? false,
@@ -24,7 +29,8 @@ class SettingsController extends ChangeNotifier {
     }
   }
 
-  static const String _key = 'pomodoro.settings.v1';
+  static const String _key = 'pomodoro.settings.v2';
+  static const String _legacyKey = 'pomodoro.settings.v1';
 
   final StorageService _storage;
   Settings _settings = const Settings();
@@ -38,6 +44,11 @@ class SettingsController extends ChangeNotifier {
     _settings = next;
     _persist();
     notifyListeners();
+  }
+
+  /// 主界面滚轮调时用：直接写入当前阶段的分钟与秒。
+  void setDuration(TimerMode mode, {required int minutes, required int seconds}) {
+    patch(_settings.withDuration(mode, minutes: minutes, seconds: seconds));
   }
 
   void reset() {
@@ -59,8 +70,11 @@ class SettingsController extends ChangeNotifier {
   void _persist() {
     _storage.writeJson(_key, {
       'focusMinutes': _settings.focusMinutes,
+      'focusSeconds': _settings.focusSeconds,
       'shortMinutes': _settings.shortMinutes,
+      'shortSeconds': _settings.shortSeconds,
       'longMinutes': _settings.longMinutes,
+      'longSeconds': _settings.longSeconds,
       'longEvery': _settings.longEvery,
       'autoStartBreak': _settings.autoStartBreak,
       'autoStartFocus': _settings.autoStartFocus,
