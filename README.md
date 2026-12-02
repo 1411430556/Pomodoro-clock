@@ -1,93 +1,80 @@
 # 番茄钟 · Focus
 
-一个装进手机的番茄钟 PWA。深色霓虹渐变是主基调，另有莫兰迪奶油色主题；环形进度、滚动数字、阶段完成时的波纹粒子都是手写动效。
+一个用 Flutter 写的番茄钟 Android 应用，主打深色霓虹渐变与流畅动效。
 
 ## 功能
 
-- **计时**：专注 / 短休息 / 长休息三阶段自动流转，每完成 N 个番茄进入一次长休息
-- **自定义**：三阶段时长与长休间隔都可调
-- **任务清单**：每个番茄可以绑定一个任务，完成后自动累加该任务的番茄数
-- **统计**：今日专注、连续天数、近 7 天柱状图、最近记录
-- **提醒**：阶段结束的提示音、震动、系统通知（可分别开关）
-- **主题**：深色霓虹 / 莫兰迪奶油，切换后配色、光晕、按钮全部跟随
-- **离线**：Service Worker 预缓存，断网也能用
+- **三种阶段**：专注 25 分钟、短休息 5 分钟、长休息 15 分钟，每 4 个番茄进入一次长休
+- **任务清单**：给每个番茄绑定任务，完成后自动累加该任务的番茄数
+- **统计**：今日专注分钟数、连续打卡天数、近 7 天柱状图、最近完成记录
+- **设置**：时长自定义、自动开始休息/专注、提示音、震动、主题切换
+- **两套主题**：霓虹深色（`neon`）、莫兰迪奶油（`morandi`），每套主题下三个阶段各有独立配色
+
+## 动效
+
+- 极光背景：三个大半径模糊光斑在 28 秒周期内缓慢漂移
+- 进度环：`SweepGradient` 渐变弧 + 外发光 + 60 个刻度点 + 运行时的流光带
+- 翻牌数字：`AnimatedSwitcher` 上下位移 + 裁切，逐位翻转
+- 完成庆祝：16 颗粒子从环边炸开 + 三圈波纹扩散
+- 底部导航：弹簧曲线切换高亮
 
 ## 技术栈
 
-| 层 | 选择 |
+| 项 | 选择 |
 |---|---|
-| 框架 | Vue 3.5（`<script setup>` + TypeScript） |
-| 状态 | Pinia（setup store）+ localStorage 持久化 |
-| 动效 | motion-v |
-| UI 组件 | naive-ui（配置面板的开关、数字输入、任务输入框） |
-| 样式 | Tailwind CSS 4 + 手写 CSS 变量主题 |
-| 构建 | Vite 7 + vite-plugin-pwa |
-| 包管理 | pnpm |
+| 框架 | Flutter 3.50.1 / Dart 3.14 |
+| 状态管理 | `ChangeNotifier` + `InheritedWidget`（零第三方依赖） |
+| 持久化 | `StorageService`（当前为内存实现，重启后重置） |
+| 音效 | `SystemSound` + `HapticFeedback`（系统级，无需音频资源） |
 
-## 开始
+首版刻意不引入任何第三方包，保持依赖面最小。
+
+## 本地开发
 
 ```bash
-pnpm install
-pnpm dev          # 开发，监听 0.0.0.0:5173
-pnpm build        # 类型检查 + 生产构建到 dist/
-pnpm preview      # 预览构建产物
-pnpm icons        # 重新生成 PWA 图标
+flutter pub get
+flutter analyze
+flutter test
+flutter run            # 需要连接 Android 设备或模拟器
 ```
 
-## 装到手机
+## 构建 APK
 
-1. 手机与电脑连同一个 WiFi
-2. 电脑上跑 `pnpm dev`，记下终端里的 Network 地址（形如 `http://192.168.x.x:5173`）
-3. 手机浏览器打开该地址
-4. **iOS Safari**：分享 → 添加到主屏幕
-5. **Android Chrome**：菜单 → 安装应用 / 添加到主屏幕
+本项目通过 GitHub Actions 云端构建，本地无需安装 Android SDK。
 
-安装后是全屏无地址栏的独立应用。iOS 上系统通知要求先添加到主屏幕才可用。
+推送到 `main` 分支后，workflow 会自动：
 
-> 开发服务器是 HTTP，`navigator.wakeLock` 和通知权限在非 HTTPS 下可能受限。正式部署建议用 HTTPS 静态托管（`dist/` 直接丢上去即可）。
+1. 跑 `flutter analyze` 与 `flutter test`
+2. 构建 release 与 debug 两个 APK
+3. 作为 artifact 上传，保留 30 天
 
-## 目录
+在 Actions 页面进入对应 run，下载 `pomodoro-release-apk` 即可安装。
+
+手动触发：Actions → Build Android APK → Run workflow。
+
+## 目录结构
 
 ```
-src/
-├── App.vue                 # 壳层：主题同步、tab 切换、toast
-├── main.ts                 # 入口，按序引入样式
-├── components/
-│   ├── TimerScreen.vue     # 计时页
-│   ├── TimerRing.vue       # SVG 环形进度（呼吸光晕 + 流光）
-│   ├── RollingTime.vue     # 翻牌数字
-│   ├── Celebration.vue     # 完成时的波纹与粒子
-│   ├── ModeTabs.vue        # 阶段切换
-│   ├── TaskScreen.vue      # 任务清单
-│   ├── StatsScreen.vue     # 统计
-│   ├── SettingsSheet.vue   # 设置抽屉
-│   ├── BottomNav.vue       # 底部导航
-│   └── AppIcon.vue         # 内联 SVG 图标
-├── stores/                 # timer / settings / tasks / stats / ui
-├── composables/            # 计时驱动、屏幕常亮、完成提醒
-├── lib/                    # 时间、音频、存储、naive-ui 主题桥接
-└── styles/
-    ├── tailwind.css        # Tailwind 入口与 @theme 设计令牌
-    ├── theme.css           # 两套主题 × 三种阶段的配色变量
-    ├── components.css      # 组件样式
-    └── animations.css      # naive-ui 弹层微调
+lib/
+├── main.dart              入口，设置 edge-to-edge
+├── app.dart               根组件，串联 5 个 controller
+├── app_scope.dart         依赖注入
+├── models/models.dart     数据模型
+├── theme/
+│   ├── mode_palette.dart  主题 × 阶段的配色矩阵
+│   └── app_theme.dart     圆角、时长、曲线等度量常量
+├── state/                 5 个 ChangeNotifier
+├── screens/               计时 / 任务 / 统计
+├── sheets/                设置抽屉
+├── widgets/               光环、进度环、翻牌数字、庆祝、导航
+├── services/              存储、音效
+└── utils/                 时间格式化
 ```
 
-## 设计说明
+`web-legacy/` 是重构前的 Vue 3 版本，仅作留档，不参与构建。
 
-**配色走 CSS 变量**。`theme.css` 里 `[data-theme][data-mode]` 的六种组合各自定义 `--a1/--a2/--a3/--accent`，环形、按钮、背景光晕、庆祝粒子全部引用这几个变量。切主题或切阶段时只改 `<html>` 上的两个 dataset，整页配色一起走。
+## 已知限制
 
-**naive-ui 不重复定义色板**。`lib/naiveTheme.ts` 从 CSS 变量里读色值喂给 naive-ui 的 theme-overrides，保证原生组件和手写组件共用同一套颜色。
-
-**动效尊重系统设置**。所有大幅动效都检查 `prefers-reduced-motion`，开启减弱动效时庆祝粒子直接不渲染。
-
-## 数据
-
-全部存在浏览器 localStorage，不上传任何服务器。键名：
-
-- `tomato.timer.v1` — 当前计时状态（含结束时间戳，刷新页面按真实时间补算）
-- `tomato.settings.v1` — 设置
-- `tomato.tasks.v1` — 任务
-- `tomato.stats.v1` — 专注记录，保留最近 90 天且不超过 2000 条
-
-清除浏览器数据会一并清空。设置面板里可以单独清除统计或恢复默认。
+- 数据存在内存中，杀掉进程后丢失（下一版接入 `shared_preferences`）
+- 后台计时依赖前台存活，切走太久可能不准
+- release 包当前使用 debug 签名，仅供自用安装

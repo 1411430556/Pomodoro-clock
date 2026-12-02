@@ -1,8 +1,37 @@
-node_modules
-dist
-.tmp
-*.local
+# Flutter / Dart
+.dart_tool/
+.packages
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+*.iml
+.idea/
+.vscode/
+
+# Android
+android/local.properties
+android/.gradle/
+android/app/debug/
+android/app/profile/
+android/app/release/
+android/key.properties
+*.jks
+*.keystore
+*.apk
+*.aab
+
+# 系统
 .DS_Store
-*.tsbuildinfo
-nohup.out
-dev-dist
+Thumbs.db
+
+# 旧版 Web 工程（保留源码，忽略依赖与产物）
+web-legacy/node_modules/
+web-legacy/dist/
+web-legacy/dev-dist/
+web-legacy/.tmp/
+web-legacy/*.tsbuildinfo
+web-legacy/nohup.out
+
+# 本地临时
+.tmp/
+*.local
