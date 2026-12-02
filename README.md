@@ -55,6 +55,23 @@ flutter run            # 需要连接 Android 设备或模拟器
 
 手动触发：Actions → Build Android APK → Run workflow。
 
+### 签名
+
+release APK 使用仓库中配置的正式签名密钥，同一密钥签名的包可以直接覆盖安装，不需要先卸载旧版。
+
+签名信息存放在仓库 Secrets 里，不随代码提交：
+
+| Secret | 内容 |
+| --- | --- |
+| `ANDROID_KEYSTORE_BASE64` | keystore 文件的 base64 编码 |
+| `ANDROID_KEYSTORE_PASSWORD` | keystore 密码 |
+| `ANDROID_KEY_ALIAS` | 密钥别名 |
+| `ANDROID_KEY_PASSWORD` | 密钥密码 |
+
+构建时 workflow 会把它们还原成 `android/release-key.jks` 与 `android/key.properties`（两者都在 `.gitignore` 里）。本地构建若没有 `android/key.properties`，会自动回退到 debug 签名。
+
+**注意**：keystore 一旦丢失就无法再签发能覆盖安装的更新包，请单独备份。更换密钥后旧版本必须卸载重装。
+
 ## 目录结构
 
 ```
@@ -79,4 +96,3 @@ lib/
 ## 已知限制
 
 - 后台计时依赖前台存活，切走太久可能不准
-- release 包当前使用 debug 签名，仅供自用安装

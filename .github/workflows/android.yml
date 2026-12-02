@@ -67,8 +67,44 @@ jobs:
 
       - run: flutter pub get
 
+      - name: Restore signing keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -e
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::warning::未配置签名密钥，本次将使用 debug 签名"
+            exit 0
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > android/release-key.jks
+          # 注意：heredoc 内容不能缩进，否则前导空格会写进属性值
+          cat > android/key.properties <<EOF
+storeFile=release-key.jks
+storePassword=$STORE_PASSWORD
+keyAlias=$KEY_ALIAS
+keyPassword=$KEY_PASSWORD
+EOF
+          echo "签名配置已生成"
+
       - name: Build release APK
         run: flutter build apk --release
+
+      - name: Verify APK signature
+        run: |
+          set -e
+          APK=build/app/outputs/flutter-apk/app-release.apk
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
+          echo "Using $APKSIGNER"
+          "$APKSIGNER" verify --print-certs "$APK" | tee certs.txt
+          # 断言用的是正式密钥而非 debug 密钥（debug 证书 CN=Android Debug）
+          if grep -q "CN=Android Debug" certs.txt; then
+            echo "::error::APK 仍是 debug 签名，检查 secrets 是否配置正确"
+            exit 1
+          fi
+          echo "签名验证通过"
 
       - name: Build debug APK
         run: flutter build apk --debug
