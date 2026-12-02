@@ -1,0 +1,135 @@
+/* ============================================================
+   主题变量：neon（深色霓虹） / morandi（莫兰迪奶油）
+   每个主题下再按专注 / 短休 / 长休切换强调色
+   ============================================================ */
+
+:root {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --radius-lg: 26px;
+  --radius-md: 18px;
+  --radius-sm: 12px;
+  --nav-h: 64px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+}
+
+/* ---------------- 深色霓虹 ---------------- */
+html[data-theme='neon'] {
+  --bg: #08080e;
+  --bg-deep: #05050a;
+  --text: #f4f4f8;
+  --text-dim: rgba(244, 244, 248, 0.58);
+  --text-faint: rgba(244, 244, 248, 0.3);
+  --surface: rgba(255, 255, 255, 0.045);
+  --surface-2: rgba(255, 255, 255, 0.075);
+  --surface-3: rgba(255, 255, 255, 0.12);
+  --border: rgba(255, 255, 255, 0.085);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --track: rgba(255, 255, 255, 0.06);
+  --shadow: 0 18px 50px -18px rgba(0, 0, 0, 0.9);
+  --grain-opacity: 0.035;
+  /* 背景光晕的浓度。色相不写死，直接跟当前阶段的 --a1/--a2/--a3 走，
+     这样切换专注 / 短休 / 长休时整片氛围会一起变，而不是只有环和按钮变色 */
+  --blob-alpha-1: 0.5;
+  --blob-alpha-2: 0.32;
+  --blob-alpha-3: 0.3;
+  /* 顶部小控件（图标按钮 / 胶囊）的玻璃底色。
+     光晕会跟着阶段变色变亮，纯白 4.5% 的底在那上面几乎看不见，
+     所以这里单独给一套更实、更暗的玻璃底，保证任何阶段下都读得清 */
+  --glass-btn-bg: rgba(10, 10, 18, 0.58);
+  --glass-btn-bg-active: rgba(22, 22, 34, 0.78);
+  --glass-btn-border: rgba(255, 255, 255, 0.15);
+  --glass-btn-border-active: rgba(255, 255, 255, 0.24);
+  --glass-btn-text: rgba(244, 244, 248, 0.9);
+  color-scheme: dark;
+}
+
+/* ---------------- 莫兰迪奶油 ---------------- */
+html[data-theme='morandi'] {
+  --bg: #f5f0e9;
+  --bg-deep: #ece4d8;
+  --text: #2f2a26;
+  --text-dim: rgba(47, 42, 38, 0.6);
+  --text-faint: rgba(47, 42, 38, 0.34);
+  --surface: rgba(255, 255, 255, 0.5);
+  --surface-2: rgba(255, 255, 255, 0.72);
+  --surface-3: rgba(255, 255, 255, 0.92);
+  --border: rgba(47, 42, 38, 0.09);
+  --border-strong: rgba(47, 42, 38, 0.16);
+  --track: rgba(47, 42, 38, 0.08);
+  --shadow: 0 18px 44px -20px rgba(88, 74, 60, 0.5);
+  --grain-opacity: 0.05;
+  --blob-alpha-1: 0.55;
+  --blob-alpha-2: 0.45;
+  --blob-alpha-3: 0.45;
+  --glass-btn-bg: rgba(255, 253, 249, 0.82);
+  --glass-btn-bg-active: rgba(255, 253, 249, 0.96);
+  --glass-btn-border: rgba(47, 42, 38, 0.14);
+  --glass-btn-border-active: rgba(47, 42, 38, 0.22);
+  --glass-btn-text: rgba(47, 42, 38, 0.86);
+  color-scheme: light;
+}
+
+/* ---------------- 按阶段切换强调色 ---------------- */
+html[data-theme='neon'] [data-mode='focus'],
+html[data-theme='neon'][data-mode='focus'] {
+  --a1: #6d5efc;
+  --a2: #22d3ee;
+  --a3: #ff5f9e;
+  --accent: #8b7bff;
+  --glow: rgba(109, 94, 252, 0.55);
+  --glow-soft: rgba(109, 94, 252, 0.28);
+}
+
+html[data-theme='neon'] [data-mode='short'],
+html[data-theme='neon'][data-mode='short'] {
+  --a1: #34d399;
+  --a2: #22d3ee;
+  --a3: #a7f3d0;
+  --accent: #4ade9f;
+  --glow: rgba(52, 211, 153, 0.5);
+  --glow-soft: rgba(52, 211, 153, 0.24);
+}
+
+html[data-theme='neon'] [data-mode='long'],
+html[data-theme='neon'][data-mode='long'] {
+  --a1: #fbbf24;
+  --a2: #fb7185;
+  --a3: #fda4af;
+  --accent: #fbbf24;
+  --glow: rgba(251, 191, 36, 0.5);
+  --glow-soft: rgba(251, 191, 36, 0.22);
+}
+
+html[data-theme='morandi'] [data-mode='focus'],
+html[data-theme='morandi'][data-mode='focus'] {
+  --a1: #8d9bb5;
+  --a2: #a8b5a2;
+  --a3: #c9a0a8;
+  --accent: #8d9bb5;
+  --glow: rgba(141, 155, 181, 0.45);
+  --glow-soft: rgba(141, 155, 181, 0.22);
+}
+
+html[data-theme='morandi'] [data-mode='short'],
+html[data-theme='morandi'][data-mode='short'] {
+  --a1: #9db8a8;
+  --a2: #b7c9c2;
+  --a3: #cfe0d4;
+  --accent: #9db8a8;
+  --glow: rgba(157, 184, 168, 0.45);
+  --glow-soft: rgba(157, 184, 168, 0.22);
+}
+
+html[data-theme='morandi'] [data-mode='long'],
+html[data-theme='morandi'][data-mode='long'] {
+  --a1: #d9b382;
+  --a2: #e0c3a0;
+  --a3: #efd9bb;
+  --accent: #d9b382;
+  --glow: rgba(217, 179, 130, 0.45);
+  --glow-soft: rgba(217, 179, 130, 0.22);
+}

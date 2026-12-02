@@ -1,0 +1,8 @@
+node_modules
+dist
+.tmp
+*.local
+.DS_Store
+*.tsbuildinfo
+nohup.out
+dev-dist
