@@ -86,3 +86,52 @@ jobs:
           name: pomodoro-debug-apk
           path: build/app/outputs/flutter-apk/app-debug.apk
           retention-days: 30
+
+  release:
+    name: Publish Release
+    needs: build
+    # 只在 main 分支的 push 上发布，PR 不发布
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read version from pubspec
+        id: version
+        run: |
+          VERSION=$(grep '^version:' pubspec.yaml | sed 's/version:[[:space:]]*//' | cut -d'+' -f1)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Download release APK
+        uses: actions/download-artifact@v4
+        with:
+          name: pomodoro-release-apk
+          path: artifacts
+
+      - name: Rename APK
+        run: |
+          mkdir -p out
+          cp artifacts/app-release.apk "out/pomodoro-${{ steps.version.outputs.version }}.apk"
+          ls -lh out
+
+      - name: Publish to GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: 番茄钟 ${{ steps.version.outputs.version }}
+          body: |
+            ## 番茄钟 ${{ steps.version.outputs.version }}
+
+            下载 `pomodoro-${{ steps.version.outputs.version }}.apk` 直接安装。
+
+            - 修复设置按钮点击无反应
+            - 自定义时长立即生效
+            - 数据本地持久化，重启不丢
+          files: out/pomodoro-${{ steps.version.outputs.version }}.apk
+          # 已存在的 tag 就更新该 Release 的附件，不报错
+          fail_on_unmatched_files: true
+          make_latest: true
+

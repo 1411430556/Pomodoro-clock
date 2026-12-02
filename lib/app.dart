@@ -36,6 +36,11 @@ class _PomodoroAppState extends State<PomodoroApp> {
 
   Timer? _toastTimer;
 
+  /// State.context 位于 MaterialApp 之上，拿不到 Navigator，
+  /// showModalBottomSheet 会同步抛 "No Navigator widget found" 而被静默吞掉，
+  /// 表现为「点设置没反应」。这里用 navigatorKey 取到 MaterialApp 内部的 context。
+  final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
+
   @override
   void initState() {
     super.initState();
@@ -53,14 +58,14 @@ class _PomodoroAppState extends State<PomodoroApp> {
       soundOn: _settings.settings.soundOn,
       vibrateOn: _settings.settings.vibrateOn,
     );
-    _settings.addListener(_syncAudioSettings);
+    _settings.addListener(_onSettingsChanged);
     _timer.addFinishHandler(_handleFinish);
   }
 
   @override
   void dispose() {
     _toastTimer?.cancel();
-    _settings.removeListener(_syncAudioSettings);
+    _settings.removeListener(_onSettingsChanged);
     _timer.removeFinishHandler(_handleFinish);
     _timer.dispose();
     _settings.dispose();
@@ -70,11 +75,13 @@ class _PomodoroAppState extends State<PomodoroApp> {
     super.dispose();
   }
 
-  void _syncAudioSettings() {
+  /// 设置变化时：同步音效开关，并让计时页的时长立即跟随新设置。
+  void _onSettingsChanged() {
     AudioService.instance.configure(
       soundOn: _settings.settings.soundOn,
       vibrateOn: _settings.settings.vibrateOn,
     );
+    _timer.refreshDuration();
   }
 
   void _handleFinish(FinishInfo info) {
@@ -105,8 +112,10 @@ class _PomodoroAppState extends State<PomodoroApp> {
   }
 
   void _openSettings() {
+    final navigatorContext = _navigatorKey.currentContext;
+    if (navigatorContext == null) return;
     showModalBottomSheet<void>(
-      context: context,
+      context: navigatorContext,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       barrierColor: Colors.black.withValues(alpha: 0.5),
@@ -144,6 +153,7 @@ class _PomodoroAppState extends State<PomodoroApp> {
             themeMode: themeMode,
             child: MaterialApp(
               debugShowCheckedModeBanner: false,
+              navigatorKey: _navigatorKey,
               theme: AppTheme.build(palette),
               home: _Shell(
                 palette: palette,

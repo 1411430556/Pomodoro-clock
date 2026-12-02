@@ -28,6 +28,14 @@ class _SettingsSheetState extends State<SettingsSheet> {
 
   @override
   Widget build(BuildContext context) {
+    // 面板直接读 _s.settings，必须监听 controller 才会跟着变
+    return ListenableBuilder(
+      listenable: _s,
+      builder: (context, _) => _buildSheet(context),
+    );
+  }
+
+  Widget _buildSheet(BuildContext context) {
     final palette = PaletteScope.of(context).palette;
     final bottomInset = MediaQuery.paddingOf(context).bottom;
 

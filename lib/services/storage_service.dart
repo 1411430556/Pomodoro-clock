@@ -1,9 +1,12 @@
 import 'dart:convert';
 
-/// 轻量的本地持久化封装。
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// 本地持久化封装。
 ///
-/// 首轮交付目标是「零第三方插件」，因此这里先用内存实现，
-/// 关掉 App 数据即重置。后续接 shared_preferences 时只需替换这一层的读写。
+/// 启动时 [init] 把 SharedPreferences 里的数据整体读进内存，
+/// 之后所有读操作都是同步的（各 controller 在构造函数里直接同步读），
+/// 写操作先落内存再异步刷盘。
 class StorageService {
   StorageService._();
 
@@ -11,23 +14,41 @@ class StorageService {
 
   final Map<String, String> _memory = {};
 
-  /// 是否已接真实存储后端
-  bool get isPersistent => false;
+  SharedPreferences? _prefs;
 
-  Future<void> init() async {}
+  /// 是否已接真实存储后端
+  bool get isPersistent => _prefs != null;
+
+  /// 读取全部已存数据到内存。必须在 runApp 之前 await。
+  Future<void> init() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      _prefs = prefs;
+      for (final key in prefs.getKeys()) {
+        final value = prefs.getString(key);
+        if (value != null) _memory[key] = value;
+      }
+    } catch (_) {
+      // 存储不可用时退化为纯内存模式，不影响使用
+      _prefs = null;
+    }
+  }
 
   String? read(String key) => _memory[key];
 
   Future<void> write(String key, String value) async {
     _memory[key] = value;
+    await _prefs?.setString(key, value);
   }
 
   Future<void> remove(String key) async {
     _memory.remove(key);
+    await _prefs?.remove(key);
   }
 
   Future<void> clear() async {
     _memory.clear();
+    await _prefs?.clear();
   }
 
   /// 读取 JSON 对象

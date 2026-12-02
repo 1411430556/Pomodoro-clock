@@ -135,15 +135,19 @@ class TimerController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// 设置变更后同步「未开始」阶段的时长
+  /// 设置里的时长变化后调用。
+  ///
+  /// 未在跑且当前模式的时长确实变了才重置，避免改主题/音效时把计时打回原点。
+  /// 运行中不打断，等这一轮结束再自然生效。
   void refreshDuration() {
     if (_endAt != null) return;
-    if (_remainingMs == _totalMs || _remainingMs == 0) {
-      _totalMs = _durationOf(_mode);
-      _remainingMs = _totalMs;
-      _lastSyncAt = 0;
-      notifyListeners();
-    }
+    final next = _durationOf(_mode);
+    if (next == _totalMs) return;
+    _totalMs = next;
+    _remainingMs = _totalMs;
+    _lastSyncAt = 0;
+    _stopTicker();
+    notifyListeners();
   }
 
   /// 推进到下一阶段

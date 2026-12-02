@@ -24,10 +24,10 @@
 |---|---|
 | 框架 | Flutter 3.50.1 / Dart 3.14 |
 | 状态管理 | `ChangeNotifier` + `InheritedWidget`（零第三方依赖） |
-| 持久化 | `StorageService`（当前为内存实现，重启后重置） |
+| 持久化 | `shared_preferences`（JSON 存本地，重启保留） |
 | 音效 | `SystemSound` + `HapticFeedback`（系统级，无需音频资源） |
 
-首版刻意不引入任何第三方包，保持依赖面最小。
+除 `shared_preferences` 外不引入第三方包，保持依赖面最小。
 
 ## 本地开发
 
@@ -47,8 +47,11 @@ flutter run            # 需要连接 Android 设备或模拟器
 1. 跑 `flutter analyze` 与 `flutter test`
 2. 构建 release 与 debug 两个 APK
 3. 作为 artifact 上传，保留 30 天
+4. 读取 `pubspec.yaml` 的 `version`，自动发布到 Releases（tag 为 `v<version>`，例如 `v1.1.0`）
 
-在 Actions 页面进入对应 run，下载 `pomodoro-release-apk` 即可安装。
+安装方式二选一：从 Releases 下载 `pomodoro-<version>.apk`，或在 Actions 页面进入对应 run 下载 `pomodoro-release-apk`。
+
+发新版本只需改 `pubspec.yaml` 的 `version`（例如 `1.2.0+3`）再推送，会自动建新 Release。
 
 手动触发：Actions → Build Android APK → Run workflow。
 
@@ -75,6 +78,5 @@ lib/
 
 ## 已知限制
 
-- 数据存在内存中，杀掉进程后丢失（下一版接入 `shared_preferences`）
 - 后台计时依赖前台存活，切走太久可能不准
 - release 包当前使用 debug 签名，仅供自用安装
