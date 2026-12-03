@@ -41,6 +41,12 @@ jobs:
   build:
     name: Build APK
     needs: analyze
+    # 日常 push 只跑 analyze + test，不构建；构建需提交信息含 [deploy]、推送 v* tag 或手动触发
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' &&
+      (startsWith(github.ref, 'refs/tags/v') ||
+      contains(github.event.head_commit.message, '[deploy]')))
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4

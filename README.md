@@ -44,10 +44,19 @@ flutter run            # 需要连接 Android 设备或模拟器
 
 | 触发方式 | 行为 |
 | --- | --- |
-| push 到 `main`（改动命中 `lib/`、`android/`、`test/`、`pubspec.*`、workflow 本身） | 跑 `analyze` + `test`，构建 release / debug APK 并上传 artifact（保留 30 天），**不发 Release** |
-| 推送 `v*` tag（如 `v1.3.0`） | 同上，并额外发布 GitHub Release 与 `pomodoro-<version>.apk` |
-| 向 `main` 提 PR | 只构建，不发 Release |
+| push 到 `main`（改动命中 `lib/`、`android/`、`test/`、`pubspec.*`、workflow 本身） | 只跑 `analyze` + `test`，不构建 |
+| push 且提交信息含 `[deploy]` | 额外构建 release / debug APK 并上传 artifact（保留 30 天），**不发 Release** |
+| 推送 `v*` tag（如 `v1.4.2`） | 构建并发布 GitHub Release 与 `pomodoro-<version>.apk` |
+| 向 `main` 提 PR | 只跑 `analyze` + `test` |
 | 手动 Run workflow | 只构建，不发 Release |
+
+想在不发版的情况下验证完整构建，提交信息里带上 `[deploy]` 即可，例如：
+
+```bash
+git commit -m "fix: 调整计时结束逻辑 [deploy]"
+```
+
+注意 GitHub Actions 没有按提交信息过滤触发的服务端能力，所以不符合条件的 push 仍会在 Actions 列表里留下一条几秒内被 skip 的记录，但不会占用 runner。
 
 发新版本的步骤：
 
