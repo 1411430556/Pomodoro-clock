@@ -1,7 +1,7 @@
 name: pomodoro
 description: 番茄钟 · 专注计时器
 publish_to: 'none'
-version: 1.4.1+5
+version: 1.4.2+6
 
 environment:
   sdk: ^3.14.0
