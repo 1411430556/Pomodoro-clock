@@ -45,6 +45,25 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # 发布前自检：pubspec 的版本必须与 CHANGELOG 最新小节一致。
+      # 早失败可以省掉后面的 NDK 安装与整个构建，也避免打 tag 后才发现漏改。
+      - name: Verify version consistency
+        if: github.event_name == 'push'
+        run: |
+          set -e
+          PKG_VERSION=$(grep '^version:' pubspec.yaml | sed 's/version:[[:space:]]*//' | cut -d'+' -f1)
+          CHANGELOG_VERSION=$(sed -n 's/^## \[\([0-9][0-9.]*\)\].*/\1/p' CHANGELOG.md | head -1)
+          echo "pubspec=$PKG_VERSION changelog=$CHANGELOG_VERSION"
+          if [ -z "$CHANGELOG_VERSION" ]; then
+            echo "::error::CHANGELOG.md 中没有找到 '## [x.y.z]' 形式的版本小节"
+            exit 1
+          fi
+          if [ "$PKG_VERSION" != "$CHANGELOG_VERSION" ]; then
+            echo "::error::pubspec 版本 $PKG_VERSION 与 CHANGELOG 最新版本 $CHANGELOG_VERSION 不一致"
+            exit 1
+          fi
+          echo "版本一致性校验通过"
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

@@ -52,7 +52,7 @@ flutter run            # 需要连接 Android 设备或模拟器
 发新版本的步骤：
 
 1. 改 `pubspec.yaml` 的 `version`（如 `1.3.0+4`），并更新 `CHANGELOG.md` 中对应版本小节；
-2. 提交并推送到 `main`，等 CI 通过；
+2. 提交并推送到 `main`，等 CI 通过（CI 会校验 `pubspec` 版本与 CHANGELOG 最新小节一致，不一致直接失败）；
 3. 打 tag 并推送：
 
 ```bash
