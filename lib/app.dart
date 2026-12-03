@@ -85,14 +85,12 @@ class _PomodoroAppState extends State<PomodoroApp> {
   }
 
   void _handleFinish(FinishInfo info) {
-    AudioService.instance.playChime(emphasis: info.wasFocus);
-
-    if (info.wasFocus) {
-      final taskId = _timer.activeTaskId;
-      if (taskId != null) _tasks.bump(taskId);
-      _showToast('专注完成，休息一下');
+    if (info.skipped) {
+      // 跳过是用户主动放弃，不播完成音、不提示"完成"；任务累加由 TimerController.finish() 负责
+      _showToast('已跳过');
     } else {
-      _showToast('休息结束，继续加油');
+      AudioService.instance.playChime(emphasis: info.wasFocus);
+      _showToast(info.wasFocus ? '专注完成，休息一下' : '休息结束，继续加油');
     }
 
     final next = info.next;

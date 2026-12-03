@@ -57,7 +57,7 @@ class _TimerScreenState extends State<TimerScreen> {
   }
 
   void _handleFinish(FinishInfo info) {
-    if (!info.wasFocus) return;
+    if (!info.wasFocus || info.skipped) return;
     setState(() => _celebrateTrigger++);
   }
 
