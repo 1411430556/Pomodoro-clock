@@ -56,15 +56,39 @@ jobs:
           channel: stable
           cache: true
 
+      # NDK 下载偶发损坏（Error on ZipFile unknown archive），缓存 + 已存在检测 + 重试三重兜底
+      - name: Cache Android NDK
+        uses: actions/cache@v4
+        with:
+          # ubuntu-24.04 runner 的 Android SDK 固定装在该路径，与 $ANDROID_HOME 一致
+          path: /usr/local/lib/android/sdk/ndk/${{ env.NDK_VERSION }}
+          key: ndk-${{ runner.os }}-${{ env.NDK_VERSION }}
+
       - name: Install NDK ${{ env.NDK_VERSION }}
         run: |
           set -e
+          if [ -d "$ANDROID_HOME/ndk/$NDK_VERSION" ]; then
+            echo "NDK $NDK_VERSION 已存在，跳过安装"
+            exit 0
+          fi
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           if [ ! -x "$SDKMANAGER" ]; then
             SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | head -1)
           fi
           echo "Using $SDKMANAGER"
-          yes | "$SDKMANAGER" --install "ndk;$NDK_VERSION" > /dev/null
+          for attempt in 1 2 3; do
+            echo "----- 安装 NDK 第 $attempt 次尝试 -----"
+            if yes | "$SDKMANAGER" --install "ndk;$NDK_VERSION" > /dev/null; then
+              break
+            fi
+            echo "::warning::NDK 安装失败，清理半成品后重试"
+            rm -rf "$ANDROID_HOME/ndk/$NDK_VERSION"
+            if [ "$attempt" = "3" ]; then
+              echo "::error::NDK 安装连续失败 3 次"
+              exit 1
+            fi
+            sleep 5
+          done
           ls "$ANDROID_HOME/ndk"
 
       - run: flutter pub get
@@ -104,6 +128,17 @@ jobs:
             echo "keyPassword=$KEY_PASSWORD"
           } > android/key.properties
           echo "签名配置已生成"
+
+      # 复用 Gradle 依赖缓存，减少每次构建对 Maven 仓库的请求（偶发 429 限流）
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('android/**/*.gradle*', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
 
       - name: Build release APK
         run: flutter build apk --release
