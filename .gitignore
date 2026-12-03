@@ -8,6 +8,9 @@ coverage/
 *.iml
 .idea/
 .vscode/
+.trae/
+.claude/
+*.code-workspace
 # pubspec.lock 需要提交，不要加进来
 
 # Android
@@ -29,8 +32,16 @@ Thumbs.db
 
 # 日志与本地临时文件
 *.log
+*.orig
+*.rej
+*.bak
+*.swp
 .tmp/
 *.local
+.history/
+
+# 截图与预览产物
+.screenshots/
 
 # 仅用于本地预览的 web 目标，不参与构建
 /web/

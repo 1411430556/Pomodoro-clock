@@ -6,6 +6,18 @@
 发布新版本时：在下面新增一节 `## [x.y.z] - YYYY-MM-DD`，同步修改 `pubspec.yaml` 的 `version`，
 推送到 main 分支后 CI 会把这一节的内容作为 GitHub Release 的正文。
 
+## [1.4.3] - 2026-12-03
+
+### 变更
+
+- CI 构建改为需要提交信息以 `[deploy]` 结尾、推送 `v*` tag 或手动触发；日常 push 只跑 `analyze` + `test`
+- README 补充构建阶段的版本自检、缓存与验签说明，并同步版本号示例、目录结构与已知限制
+- `.gitignore` 补充 AI/编辑器配置（`.trae/`、`.claude/`、`*.code-workspace`）、临时文件与截图预览产物的忽略规则
+
+### 修复
+
+- 提交信息正文中提到 `[deploy]` 会误触发构建（匹配方式由 `contains` 改为 `endsWith`）
+
 ## [1.4.2] - 2026-12-03
 
 ### 新增

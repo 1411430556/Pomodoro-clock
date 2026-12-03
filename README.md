@@ -60,15 +60,21 @@ git commit -m "fix: 调整计时结束逻辑 [deploy]"
 
 注意 GitHub Actions 没有按提交信息过滤触发的服务端能力，所以不符合条件的 push 仍会在 Actions 列表里留下一条几秒内被 skip 的记录，但不会占用 runner。
 
+构建阶段还会额外做三件事：
+
+1. 版本一致性自检：`pubspec.yaml` 的 `version` 必须与 `CHANGELOG.md` 最新小节一致，否则直接失败；
+2. NDK 与 Gradle 依赖走 `actions/cache`，NDK 已存在时跳过安装，缺失时带 3 次重试；
+3. 用正式密钥验签，若检测到 debug 签名（Secrets 缺失或配错）立即失败。
+
 发新版本的步骤：
 
-1. 改 `pubspec.yaml` 的 `version`（如 `1.3.0+4`），并更新 `CHANGELOG.md` 中对应版本小节；
-2. 提交并推送到 `main`，等 CI 通过（CI 会校验 `pubspec` 版本与 CHANGELOG 最新小节一致，不一致直接失败）；
+1. 改 `pubspec.yaml` 的 `version`（如当前为 `1.4.2+6`，则下一版写成 `1.4.3+7`），并更新 `CHANGELOG.md` 中对应版本小节；
+2. 提交并推送到 `main`，等 `analyze` + `test` 通过（普通 push 不构建，版本一致性自检要到构建/发版时才生效）；
 3. 打 tag 并推送：
 
 ```bash
-git tag v1.3.0
-git push origin v1.3.0
+git tag v1.4.3
+git push origin v1.4.3
 ```
 
 workflow 会先校验 tag 与 `pubspec.yaml` 的版本号一致（不一致直接失败），再用该 tag 对应的提交构建并发布 Release。同一个 tag 无法重复推送，所以已发布的包不会被意外覆盖，要发新版必须递增版本号。
@@ -106,7 +112,7 @@ lib/
 ├── state/                 5 个 ChangeNotifier
 ├── screens/               计时 / 任务 / 统计
 ├── sheets/                设置抽屉
-├── widgets/               光环、进度环、翻牌数字、庆祝、导航
+├── widgets/               极光背景、进度环、翻牌数字、庆祝、阶段切换、玻璃卡片、调时滚轮
 ├── services/              存储、音效
 └── utils/                 时间格式化
 ```
@@ -116,3 +122,5 @@ lib/
 ## 已知限制
 
 - 后台计时依赖前台存活，切走太久可能不准
+- 计时进度、当前阶段与长休周期计数不持久化，杀进程后会重新开始
+- 当前绑定的任务不跨重启保存，重启后需要重新选择
