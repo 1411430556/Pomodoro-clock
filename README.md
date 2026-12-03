@@ -42,18 +42,27 @@ flutter run            # 需要连接 Android 设备或模拟器
 
 本项目通过 GitHub Actions 云端构建，本地无需安装 Android SDK。
 
-推送到 `main` 分支后，workflow 会自动：
+| 触发方式 | 行为 |
+| --- | --- |
+| push 到 `main`（改动命中 `lib/`、`android/`、`test/`、`pubspec.*`、workflow 本身） | 跑 `analyze` + `test`，构建 release / debug APK 并上传 artifact（保留 30 天），**不发 Release** |
+| 推送 `v*` tag（如 `v1.3.0`） | 同上，并额外发布 GitHub Release 与 `pomodoro-<version>.apk` |
+| 向 `main` 提 PR | 只构建，不发 Release |
+| 手动 Run workflow | 只构建，不发 Release |
 
-1. 跑 `flutter analyze` 与 `flutter test`
-2. 构建 release 与 debug 两个 APK
-3. 作为 artifact 上传，保留 30 天
-4. 读取 `pubspec.yaml` 的 `version`，自动发布到 Releases（tag 为 `v<version>`，例如 `v1.1.0`）
+发新版本的步骤：
+
+1. 改 `pubspec.yaml` 的 `version`（如 `1.3.0+4`），并更新 `CHANGELOG.md` 中对应版本小节；
+2. 提交并推送到 `main`，等 CI 通过；
+3. 打 tag 并推送：
+
+```bash
+git tag v1.3.0
+git push origin v1.3.0
+```
+
+workflow 会先校验 tag 与 `pubspec.yaml` 的版本号一致（不一致直接失败），再用该 tag 对应的提交构建并发布 Release。同一个 tag 无法重复推送，所以已发布的包不会被意外覆盖，要发新版必须递增版本号。
 
 安装方式二选一：从 Releases 下载 `pomodoro-<version>.apk`，或在 Actions 页面进入对应 run 下载 `pomodoro-release-apk`。
-
-发新版本只需改 `pubspec.yaml` 的 `version`（例如 `1.2.0+3`）再推送，会自动建新 Release。
-
-手动触发：Actions → Build Android APK → Run workflow。
 
 ### 签名
 

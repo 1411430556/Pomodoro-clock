@@ -3,6 +3,8 @@ name: Build Android APK
 on:
   push:
     branches: [main]
+    # 打 v* tag 才发版；注意 paths 过滤不会作用于 tag 推送
+    tags: ['v*']
     paths:
       - 'lib/**'
       - 'android/**'
@@ -67,6 +69,20 @@ jobs:
 
       - run: flutter pub get
 
+      # tag 推送时先校验 tag 与 pubspec 版本一致，避免发出名不副实的包
+      - name: Verify tag matches pubspec
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          set -e
+          PKG_VERSION=$(grep '^version:' pubspec.yaml | sed 's/version:[[:space:]]*//' | cut -d'+' -f1)
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          echo "tag=$GITHUB_REF_NAME pubspec=$PKG_VERSION"
+          if [ "$PKG_VERSION" != "$TAG_VERSION" ]; then
+            echo "::error::tag $GITHUB_REF_NAME 与 pubspec 版本 $PKG_VERSION 不一致"
+            exit 1
+          fi
+          echo "版本校验通过"
+
       - name: Restore signing keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -126,20 +142,19 @@ jobs:
   release:
     name: Publish Release
     needs: build
-    # 只在 main 分支的 push 上发布，PR 不发布
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # 只在推送 v* tag 时发布；main push / PR / 手动触发只构建不发布
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
 
-      - name: Read version from pubspec
+      - name: Read version from tag
         id: version
         run: |
-          VERSION=$(grep '^version:' pubspec.yaml | sed 's/version:[[:space:]]*//' | cut -d'+' -f1)
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+          echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          echo "tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
 
       # 从 CHANGELOG.md 抽出当前版本那一节作为 Release 正文。
       # 找不到对应小节时回退到最近几条提交，避免 Release 正文为空。
