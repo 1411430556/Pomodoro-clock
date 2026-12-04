@@ -14,6 +14,7 @@ on:
       - '.github/workflows/android.yml'
   pull_request:
     branches: [main]
+  # 只验证构建时，可在 Actions 页面手动 Run workflow：会跑 analyze + 构建，不发 Release
   workflow_dispatch:
 
 env:
