@@ -14,6 +14,7 @@ import 'state/stats_controller.dart';
 import 'state/tasks_controller.dart';
 import 'state/timer_controller.dart';
 import 'state/ui_controller.dart';
+import 'state/update_controller.dart';
 import 'theme/app_theme.dart';
 import 'theme/mode_palette.dart';
 import 'widgets/aurora_background.dart';
@@ -33,6 +34,7 @@ class _PomodoroAppState extends State<PomodoroApp> {
   late final TasksController _tasks;
   late final TimerController _timer;
   late final UiController _ui;
+  late final UpdateController _update;
 
   Timer? _toastTimer;
 
@@ -47,12 +49,9 @@ class _PomodoroAppState extends State<PomodoroApp> {
     _settings = SettingsController();
     _stats = StatsController();
     _tasks = TasksController();
-    _timer = TimerController(
-      settings: _settings,
-      stats: _stats,
-      tasks: _tasks,
-    );
+    _timer = TimerController(settings: _settings, stats: _stats, tasks: _tasks);
     _ui = UiController();
+    _update = UpdateController();
 
     AudioService.instance.configure(
       soundOn: _settings.settings.soundOn,
@@ -60,6 +59,14 @@ class _PomodoroAppState extends State<PomodoroApp> {
     );
     _settings.addListener(_onSettingsChanged);
     _timer.addFinishHandler(_handleFinish);
+
+    // 启动后静默检查更新（24 小时内最多一次），并把"刚更新完"的版本提示一次
+    _update.initialize().then((_) {
+      if (!mounted) return;
+      _update.autoCheck();
+      final updated = _update.takeJustUpdated();
+      if (updated != null) _showToast('已更新到 v$updated');
+    });
   }
 
   @override
@@ -72,6 +79,7 @@ class _PomodoroAppState extends State<PomodoroApp> {
     _stats.dispose();
     _tasks.dispose();
     _ui.dispose();
+    _update.dispose();
     super.dispose();
   }
 
@@ -112,6 +120,8 @@ class _PomodoroAppState extends State<PomodoroApp> {
   void _openSettings() {
     final navigatorContext = _navigatorKey.currentContext;
     if (navigatorContext == null) return;
+    // 打开设置即视为已看到更新提醒，同一版本不再重复亮红点
+    _update.markSeen();
     showModalBottomSheet<void>(
       context: navigatorContext,
       isScrollControlled: true,
@@ -119,6 +129,7 @@ class _PomodoroAppState extends State<PomodoroApp> {
       barrierColor: Colors.black.withValues(alpha: 0.5),
       builder: (context) => SettingsSheet(
         settings: _settings,
+        update: _update,
         onToast: _showToast,
       ),
     );
@@ -139,6 +150,7 @@ class _PomodoroAppState extends State<PomodoroApp> {
           _tasks,
           _stats,
           _ui,
+          _update,
         ]),
         builder: (context, _) {
           final themeMode = _settings.settings.theme;
@@ -163,6 +175,7 @@ class _PomodoroAppState extends State<PomodoroApp> {
                 tasks: _tasks,
                 stats: _stats,
                 settings: _settings,
+                update: _update,
                 onTabChanged: _ui.setTab,
                 onOpenSettings: _openSettings,
                 onToast: _showToast,
@@ -186,6 +199,7 @@ class _Shell extends StatelessWidget {
     required this.tasks,
     required this.stats,
     required this.settings,
+    required this.update,
     required this.onTabChanged,
     required this.onOpenSettings,
     required this.onToast,
@@ -200,6 +214,7 @@ class _Shell extends StatelessWidget {
   final TasksController tasks;
   final StatsController stats;
   final SettingsController settings;
+  final UpdateController update;
   final ValueChanged<AppTab> onTabChanged;
   final VoidCallback onOpenSettings;
   final ValueChanged<String> onToast;
@@ -241,6 +256,7 @@ class _Shell extends StatelessWidget {
                           stats: stats,
                           settings: settings,
                           tasks: tasks,
+                          hasUpdate: update.hasUnseenUpdate,
                           onOpenSettings: onOpenSettings,
                           onOpenTasks: () => onTabChanged(AppTab.tasks),
                         ),

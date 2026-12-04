@@ -3,18 +3,22 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import '../models/models.dart';
 import '../state/settings_controller.dart';
+import '../state/update_controller.dart';
 import '../theme/app_theme.dart';
 import '../theme/mode_palette.dart';
+import 'update_sheet.dart';
 
 /// 设置面板（底部抽屉）
 class SettingsSheet extends StatefulWidget {
   const SettingsSheet({
     super.key,
     required this.settings,
+    required this.update,
     required this.onToast,
   });
 
   final SettingsController settings;
+  final UpdateController update;
   final ValueChanged<String> onToast;
 
   @override
@@ -51,11 +55,23 @@ class _SettingsSheetState extends State<SettingsSheet> {
 
   void _patch(Settings next) => _s.patch(next);
 
+  void _openUpdate() {
+    widget.update.markSeen();
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withValues(alpha: 0.5),
+      builder: (_) =>
+          UpdateSheet(update: widget.update, onToast: widget.onToast),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    // 面板直接读 _s.settings，必须监听 controller 才会跟着变
+    // 面板直接读 _s.settings 与更新状态，必须监听两个 controller 才会跟着变
     return ListenableBuilder(
-      listenable: _s,
+      listenable: Listenable.merge([_s, widget.update]),
       builder: (context, _) => _buildSheet(context),
     );
   }
@@ -133,8 +149,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
                       min: 2,
                       max: 8,
                       palette: palette,
-                      onChanged: (v) =>
-                          _patch(_v.copyWith(longEvery: v)),
+                      onChanged: (v) => _patch(_v.copyWith(longEvery: v)),
                     ),
                     const SizedBox(height: 12),
                     _SectionLabel('自动化', palette: palette),
@@ -143,16 +158,14 @@ class _SettingsSheetState extends State<SettingsSheet> {
                       hint: '专注结束后直接进入休息',
                       value: _v.autoStartBreak,
                       palette: palette,
-                      onChanged: (v) =>
-                          _patch(_v.copyWith(autoStartBreak: v)),
+                      onChanged: (v) => _patch(_v.copyWith(autoStartBreak: v)),
                     ),
                     _ToggleRow(
                       title: '自动开始专注',
                       hint: '休息结束后直接进入专注',
                       value: _v.autoStartFocus,
                       palette: palette,
-                      onChanged: (v) =>
-                          _patch(_v.copyWith(autoStartFocus: v)),
+                      onChanged: (v) => _patch(_v.copyWith(autoStartFocus: v)),
                     ),
                     const SizedBox(height: 12),
                     _SectionLabel('提醒', palette: palette),
@@ -197,6 +210,17 @@ class _SettingsSheetState extends State<SettingsSheet> {
                       palette: palette,
                       onTap: () =>
                           _patch(_v.copyWith(theme: AppThemeMode.morandi)),
+                    ),
+                    const SizedBox(height: 12),
+                    _SectionLabel('关于', palette: palette),
+                    _ActionRow(
+                      title: '检查更新',
+                      palette: palette,
+                      trailing: widget.update.hasUnseenUpdate
+                          ? '发现 v${widget.update.release?.version ?? ''}'
+                          : (_appVersion.isEmpty ? null : 'v$_appVersion'),
+                      trailingHighlight: widget.update.hasUnseenUpdate,
+                      onTap: _openUpdate,
                     ),
                     const SizedBox(height: 12),
                     _SectionLabel('数据', palette: palette),
@@ -426,7 +450,9 @@ class _StepButton extends StatelessWidget {
         child: Icon(
           icon,
           size: 16,
-          color: enabled ? palette.textDim : palette.textFaint.withValues(alpha: 0.4),
+          color: enabled
+              ? palette.textDim
+              : palette.textFaint.withValues(alpha: 0.4),
         ),
       ),
     );
@@ -481,11 +507,7 @@ class _ToggleRow extends StatelessWidget {
                 ],
               ),
             ),
-            _Switch(
-              value: value,
-              palette: palette,
-              onChanged: onChanged,
-            ),
+            _Switch(value: value, palette: palette, onChanged: onChanged),
           ],
         ),
       ),
@@ -572,7 +594,9 @@ class _ThemeOption extends StatelessWidget {
           color: selected ? palette.surface2 : palette.surface,
           borderRadius: BorderRadius.circular(AppMetrics.radiusMd),
           border: Border.all(
-            color: selected ? palette.accent.withValues(alpha: 0.6) : palette.border,
+            color: selected
+                ? palette.accent.withValues(alpha: 0.6)
+                : palette.border,
             width: selected ? 1.4 : 1,
           ),
         ),
@@ -613,11 +637,7 @@ class _ThemeOption extends StatelessWidget {
               ),
             ),
             if (selected)
-              Icon(
-                Icons.check_circle_rounded,
-                size: 20,
-                color: palette.accent,
-              ),
+              Icon(Icons.check_circle_rounded, size: 20, color: palette.accent),
           ],
         ),
       ),
@@ -630,11 +650,15 @@ class _ActionRow extends StatelessWidget {
     required this.title,
     required this.palette,
     required this.onTap,
+    this.trailing,
+    this.trailingHighlight = false,
   });
 
   final String title;
   final Palette palette;
   final VoidCallback onTap;
+  final String? trailing;
+  final bool trailingHighlight;
 
   @override
   Widget build(BuildContext context) {
@@ -659,6 +683,18 @@ class _ActionRow extends StatelessWidget {
               ),
             ),
             const Spacer(),
+            if (trailing != null)
+              Text(
+                trailing!,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: trailingHighlight
+                      ? FontWeight.w600
+                      : FontWeight.w500,
+                  color: trailingHighlight ? palette.accent : palette.textFaint,
+                ),
+              ),
+            const SizedBox(width: 6),
             Icon(
               Icons.chevron_right_rounded,
               size: 18,

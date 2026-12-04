@@ -24,6 +24,7 @@ class TimerScreen extends StatefulWidget {
     required this.stats,
     required this.settings,
     required this.tasks,
+    required this.hasUpdate,
     required this.onOpenSettings,
     required this.onOpenTasks,
   });
@@ -32,6 +33,9 @@ class TimerScreen extends StatefulWidget {
   final StatsController stats;
   final SettingsController settings;
   final TasksController tasks;
+
+  /// 是否在设置按钮上显示"有新版本"红点
+  final bool hasUpdate;
   final VoidCallback onOpenSettings;
   final VoidCallback onOpenTasks;
 
@@ -117,6 +121,7 @@ class _TimerScreenState extends State<TimerScreen> {
                 _RoundIcon(
                   icon: Icons.settings_rounded,
                   palette: palette,
+                  badge: widget.hasUpdate,
                   onTap: widget.onOpenSettings,
                 ),
               ],
@@ -343,6 +348,7 @@ class _RoundIcon extends StatelessWidget {
     required this.onTap,
     this.size = 38,
     this.iconSize = 18,
+    this.badge = false,
   });
 
   final IconData icon;
@@ -350,6 +356,7 @@ class _RoundIcon extends StatelessWidget {
   final VoidCallback onTap;
   final double size;
   final double iconSize;
+  final bool badge;
 
   @override
   Widget build(BuildContext context) {
@@ -364,7 +371,25 @@ class _RoundIcon extends StatelessWidget {
           shape: BoxShape.circle,
           border: Border.all(color: palette.border, width: 1),
         ),
-        child: Icon(icon, size: iconSize, color: palette.textDim),
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Icon(icon, size: iconSize, color: palette.textDim),
+            if (badge)
+              Positioned(
+                top: 7,
+                right: 7,
+                child: Container(
+                  width: 7,
+                  height: 7,
+                  decoration: BoxDecoration(
+                    color: palette.accent,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
