@@ -324,6 +324,8 @@ class _UpdateSheetState extends State<UpdateSheet> {
 
   Widget _buildDownloading(Palette palette) {
     final percent = (_update.progress * 100).clamp(0, 100).toInt();
+    final source = _update.downloadSourceName;
+    final received = _update.downloadedBytes;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -337,7 +339,16 @@ class _UpdateSheetState extends State<UpdateSheet> {
         ),
         const SizedBox(height: 6),
         Text(
-          '$percent% · 中断后会自动续传',
+          '$percent% · ${source.isEmpty ? '正在选择最优线路' : source}',
+          style: TextStyle(fontSize: 11.5, color: palette.textFaint),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          received > 0
+              ? '${_formatSpeed(_update.downloadSpeed)} · '
+                    '${_formatSize(received)} / '
+                    '${_formatSize(_update.downloadTotalBytes)}'
+              : '正在测速，自动挑选最快的线路',
           style: TextStyle(fontSize: 11.5, color: palette.textFaint),
         ),
         const SizedBox(height: 14),
@@ -349,6 +360,11 @@ class _UpdateSheetState extends State<UpdateSheet> {
             backgroundColor: palette.track,
             valueColor: AlwaysStoppedAnimation<Color>(palette.accent),
           ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          '速度过慢会自动切换线路，中断后可从已下载的位置续传',
+          style: TextStyle(fontSize: 11, color: palette.textFaint),
         ),
         const SizedBox(height: 18),
         _SecondaryAction(
@@ -436,6 +452,13 @@ class _UpdateSheetState extends State<UpdateSheet> {
     final mb = bytes / 1024 / 1024;
     if (mb >= 1) return '${mb.toStringAsFixed(1)} MB';
     return '${(bytes / 1024).toStringAsFixed(0)} KB';
+  }
+
+  static String _formatSpeed(double bytesPerSecond) {
+    if (bytesPerSecond <= 0) return '0 KB/s';
+    final kb = bytesPerSecond / 1024;
+    if (kb >= 1024) return '${(kb / 1024).toStringAsFixed(1)} MB/s';
+    return '${kb.toStringAsFixed(0)} KB/s';
   }
 
   static String _formatDate(DateTime? time) {

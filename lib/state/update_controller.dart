@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import '../models/release_info.dart';
 import '../services/apk_downloader.dart';
 import '../services/apk_installer.dart';
+import '../services/download_source.dart';
 import '../services/storage_service.dart';
 import '../services/update_service.dart';
 import '../utils/semver.dart';
@@ -33,9 +34,12 @@ class UpdateController extends ChangeNotifier {
     UpdateService? service,
     ApkInstaller? installer,
     StorageService? storage,
+    List<DownloadSource>? downloadSources,
+    this.downloadTuning = const DownloadTuning(),
   }) : _service = service ?? UpdateService(),
        _installer = installer ?? const ApkInstaller(),
-       _storage = storage ?? StorageService.instance;
+       _storage = storage ?? StorageService.instance,
+       _downloadSources = downloadSources;
 
   static const String _storageKey = 'pomodoro.update.v1';
   static const String _releasePage =
@@ -46,11 +50,20 @@ class UpdateController extends ChangeNotifier {
   final ApkInstaller _installer;
   final StorageService _storage;
 
+  /// 空表示使用内置默认线路；可在构造时注入自定义列表用于扩展
+  final List<DownloadSource>? _downloadSources;
+  final DownloadTuning downloadTuning;
+
   UpdatePhase _phase = UpdatePhase.idle;
   ReleaseInfo? _release;
   ReleaseAsset? _asset;
   double _progress = 0;
   int _lastPercent = -1;
+  int _lastProgressAt = 0;
+  double _downloadSpeed = 0;
+  int _downloadedBytes = 0;
+  int _downloadTotalBytes = 0;
+  String _downloadSourceName = '';
   String? _errorMessage;
   DateTime? _retryAt;
   String? _apkPath;
@@ -72,6 +85,16 @@ class UpdateController extends ChangeNotifier {
   ReleaseAsset? get asset => _asset;
 
   double get progress => _progress;
+
+  /// 当前使用的下载线路名称，选择线路阶段为空
+  String get downloadSourceName => _downloadSourceName;
+
+  /// 滑动窗口内的瞬时下载速度（字节/秒）
+  double get downloadSpeed => _downloadSpeed;
+
+  int get downloadedBytes => _downloadedBytes;
+
+  int get downloadTotalBytes => _downloadTotalBytes;
 
   String? get errorMessage => _errorMessage;
 
@@ -233,6 +256,11 @@ class UpdateController extends ChangeNotifier {
     _phase = UpdatePhase.downloading;
     _progress = 0;
     _lastPercent = -1;
+    _lastProgressAt = 0;
+    _downloadSpeed = 0;
+    _downloadedBytes = 0;
+    _downloadTotalBytes = 0;
+    _downloadSourceName = '';
     _errorMessage = null;
     _notify();
 
@@ -244,7 +272,11 @@ class UpdateController extends ChangeNotifier {
       try {
         final root = await getTemporaryDirectory();
         final directory = Directory('${root.path}/pomodoro_update');
-        downloader = ApkDownloader(directory: directory);
+        downloader = ApkDownloader(
+          directory: directory,
+          sources: _downloadSources,
+          tuning: downloadTuning,
+        );
         file = await downloader.download(asset, onProgress: _onProgress);
         break;
       } catch (error) {
@@ -259,8 +291,8 @@ class UpdateController extends ChangeNotifier {
 
     if (file == null) {
       _phase = UpdatePhase.error;
-      _errorMessage = lastError is HttpException
-          ? '下载失败：${lastError.message}'
+      _errorMessage = lastError is DownloadException
+          ? lastError.message
           : '下载失败，请检查网络后重试';
       _progress = 0;
       _notify();
@@ -358,11 +390,18 @@ class UpdateController extends ChangeNotifier {
     _notify();
   }
 
-  void _onProgress(double value) {
-    final percent = (value * 100).floor();
-    if (percent == _lastPercent) return;
+  void _onProgress(DownloadProgress value) {
+    final percent = (value.fraction * 100).floor();
+    final now = DateTime.now().millisecondsSinceEpoch;
+    // 百分比变化或距上次刷新超过 300ms 才重建界面，兼顾流畅与开销
+    if (percent == _lastPercent && now - _lastProgressAt < 300) return;
     _lastPercent = percent;
-    _progress = value;
+    _lastProgressAt = now;
+    _progress = value.fraction;
+    _downloadSourceName = value.source.name;
+    _downloadSpeed = value.bytesPerSecond;
+    _downloadedBytes = value.received;
+    _downloadTotalBytes = value.total;
     _notify();
   }
 
