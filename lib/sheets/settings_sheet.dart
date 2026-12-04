@@ -211,6 +211,19 @@ class _SettingsSheetState extends State<SettingsSheet> {
                       onTap: () =>
                           _patch(_v.copyWith(theme: AppThemeMode.morandi)),
                     ),
+                    _ThemeOption(
+                      title: '樱花粉',
+                      hint: '柔和粉调 · 白天',
+                      selected: _v.theme == AppThemeMode.sakura,
+                      swatch: const [
+                        Color(0xFFD98BA6),
+                        Color(0xFFB8A6D9),
+                        Color(0xFFE8B4C8),
+                      ],
+                      palette: palette,
+                      onTap: () =>
+                          _patch(_v.copyWith(theme: AppThemeMode.sakura)),
+                    ),
                     const SizedBox(height: 12),
                     _SectionLabel('关于', palette: palette),
                     _ActionRow(

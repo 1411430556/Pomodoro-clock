@@ -7,6 +7,7 @@ import 'package:pomodoro/state/settings_controller.dart';
 import 'package:pomodoro/state/stats_controller.dart';
 import 'package:pomodoro/state/tasks_controller.dart';
 import 'package:pomodoro/state/timer_controller.dart';
+import 'package:pomodoro/theme/mode_palette.dart';
 
 void main() {
   // StorageService 是单例，测试之间会互相污染（改过的时长、统计记录），
@@ -184,6 +185,52 @@ void main() {
     expect(settings.longMinutes, 15);
     expect(settings.longEvery, 4);
     expect(settings.minutesFor(TimerMode.focus), 25);
+    // 首次打开默认莫兰迪奶油主题
+    expect(settings.theme, AppThemeMode.morandi);
+    expect(AppThemeMode.fromKey(null), AppThemeMode.morandi);
+    expect(AppThemeMode.fromKey('neon'), AppThemeMode.neon);
+    expect(AppThemeMode.fromKey('sakura'), AppThemeMode.sakura);
+  });
+
+  test('主题选择会持久化，重启后仍是用户选择的主题', () {
+    final storage = StorageService.instance;
+
+    // 首次安装没有存储记录，使用莫兰迪
+    final first = SettingsController(storage: storage);
+    expect(first.settings.theme, AppThemeMode.morandi);
+
+    // 用户切到霓虹后应写入本地
+    first.patch(first.settings.copyWith(theme: AppThemeMode.neon));
+
+    // 模拟重启：重新读取存储，应保留用户选择而不是回到默认值
+    final reopened = SettingsController(storage: storage);
+    expect(reopened.settings.theme, AppThemeMode.neon);
+
+    // 再切回莫兰迪也应同样保留
+    reopened.patch(reopened.settings.copyWith(theme: AppThemeMode.morandi));
+    expect(
+      SettingsController(storage: storage).settings.theme,
+      AppThemeMode.morandi,
+    );
+
+    // 切到第三套樱花粉也应保留
+    final third = SettingsController(storage: storage);
+    third.patch(third.settings.copyWith(theme: AppThemeMode.sakura));
+    expect(
+      SettingsController(storage: storage).settings.theme,
+      AppThemeMode.sakura,
+    );
+  });
+
+  test('三套主题都能生成三个阶段配色', () {
+    for (final theme in AppThemeMode.values) {
+      for (final mode in TimerMode.values) {
+        final palette = ModePalette.of(theme, mode);
+        expect(palette.gradientColors, hasLength(3));
+        // 只有霓虹是深色，莫兰迪与樱花粉都是浅色
+        expect(palette.isDark, theme == AppThemeMode.neon);
+      }
+    }
   });
 
   test('StorageService 未初始化时也能读回内存值', () async {

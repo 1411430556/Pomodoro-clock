@@ -53,12 +53,12 @@ jobs:
       - uses: actions/checkout@v4
 
       # 发布前自检：pubspec 的版本必须与 CHANGELOG 最新小节一致。
-      # 早失败可以省掉后面的 NDK 安装与整个构建，也避免打 tag 后才发现漏改。
+      # 手动触发构建同样校验；早失败可以省掉后面的 NDK 安装与整个构建，也避免打 tag 后才发现漏改。
       - name: Verify version consistency
-        if: github.event_name == 'push'
         run: |
           set -e
-          PKG_VERSION=$(grep '^version:' pubspec.yaml | sed 's/version:[[:space:]]*//' | cut -d'+' -f1)
+          # 只取第一个 version 行，并去掉行尾注释，避免 YAML 注释混进版本号
+          PKG_VERSION=$(grep -m1 '^version:' pubspec.yaml | sed -e 's/^version:[[:space:]]*//' -e 's/[[:space:]]*#.*$//' | cut -d'+' -f1)
           CHANGELOG_VERSION=$(sed -n 's/^## \[\([0-9][0-9.]*\)\].*/\1/p' CHANGELOG.md | head -1)
           echo "pubspec=$PKG_VERSION changelog=$CHANGELOG_VERSION"
           if [ -z "$CHANGELOG_VERSION" ]; then

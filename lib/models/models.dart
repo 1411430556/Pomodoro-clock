@@ -20,10 +20,15 @@ enum TimerMode {
 /// 视觉主题
 enum AppThemeMode {
   neon,
-  morandi;
+  morandi,
+  sakura;
 
-  static AppThemeMode fromKey(String? key) =>
-      key == 'morandi' ? AppThemeMode.morandi : AppThemeMode.neon;
+  /// 未保存过主题时使用莫兰迪奶油；已保存的值保持原样
+  static AppThemeMode fromKey(String? key) => switch (key) {
+    'neon' => AppThemeMode.neon,
+    'sakura' => AppThemeMode.sakura,
+    _ => AppThemeMode.morandi,
+  };
 }
 
 /// 底部导航分页
@@ -47,12 +52,7 @@ class Task {
   final bool completed;
   final int createdAt;
 
-  Task copyWith({
-    String? title,
-    int? estimate,
-    int? done,
-    bool? completed,
-  }) {
+  Task copyWith({String? title, int? estimate, int? done, bool? completed}) {
     return Task(
       id: id,
       title: title ?? this.title,
@@ -119,7 +119,7 @@ class Settings {
     this.soundOn = true,
     this.vibrateOn = true,
     this.notifyOn = false,
-    this.theme = AppThemeMode.neon,
+    this.theme = AppThemeMode.morandi,
   });
 
   final int focusMinutes;
@@ -151,10 +151,8 @@ class Settings {
   };
 
   /// 当前阶段的总时长
-  Duration durationFor(TimerMode mode) => Duration(
-    minutes: minutesFor(mode),
-    seconds: secondsFor(mode),
-  );
+  Duration durationFor(TimerMode mode) =>
+      Duration(minutes: minutesFor(mode), seconds: secondsFor(mode));
 
   /// 主界面滚轮允许的分钟上限，长休息可以更长
   static int maxMinutesFor(TimerMode mode) => switch (mode) {
@@ -164,7 +162,11 @@ class Settings {
   };
 
   /// 一次写入某个阶段的分钟与秒
-  Settings withDuration(TimerMode mode, {required int minutes, int seconds = 0}) {
+  Settings withDuration(
+    TimerMode mode, {
+    required int minutes,
+    int seconds = 0,
+  }) {
     final m = minutes.clamp(0, maxMinutesFor(mode));
     final s = seconds.clamp(0, 59);
     return switch (mode) {

@@ -47,7 +47,11 @@ class SettingsController extends ChangeNotifier {
   }
 
   /// 主界面滚轮调时用：直接写入当前阶段的分钟与秒。
-  void setDuration(TimerMode mode, {required int minutes, required int seconds}) {
+  void setDuration(
+    TimerMode mode, {
+    required int minutes,
+    required int seconds,
+  }) {
     patch(_settings.withDuration(mode, minutes: minutes, seconds: seconds));
   }
 
@@ -58,11 +62,10 @@ class SettingsController extends ChangeNotifier {
   }
 
   void toggleTheme() {
+    const themes = AppThemeMode.values;
     patch(
       _settings.copyWith(
-        theme: _settings.theme == AppThemeMode.neon
-            ? AppThemeMode.morandi
-            : AppThemeMode.neon,
+        theme: themes[(_settings.theme.index + 1) % themes.length],
       ),
     );
   }
