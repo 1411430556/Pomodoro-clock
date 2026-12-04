@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../state/update_controller.dart';
 import '../theme/app_theme.dart';
 import '../theme/mode_palette.dart';
+import '../utils/changelog.dart';
 import '../widgets/release_notes.dart';
 
 /// 检查更新弹层。所有状态都由 [UpdateController] 驱动。
@@ -20,6 +21,12 @@ class UpdateSheet extends StatefulWidget {
 class _UpdateSheetState extends State<UpdateSheet> {
   UpdateController get _update => widget.update;
 
+  /// 当前版本更新内容的展开状态；内容只在第一次点击时从内置 CHANGELOG 读取
+  bool _notesExpanded = false;
+  bool _notesLoading = false;
+  bool _notesLoaded = false;
+  String? _notes;
+
   @override
   void initState() {
     super.initState();
@@ -27,6 +34,32 @@ class _UpdateSheetState extends State<UpdateSheet> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _update.check();
     });
+  }
+
+  Future<void> _toggleCurrentNotes() async {
+    if (_notesLoading) return;
+
+    var notes = _notes;
+    if (!_notesLoaded) {
+      setState(() => _notesLoading = true);
+      try {
+        notes = await loadChangelogSection(_update.currentVersionName);
+      } catch (_) {
+        notes = null;
+      }
+      if (!mounted) return;
+      setState(() {
+        _notes = notes;
+        _notesLoaded = true;
+        _notesLoading = false;
+      });
+    }
+
+    if (notes == null) {
+      widget.onToast('当前版本暂无更新记录');
+      return;
+    }
+    setState(() => _notesExpanded = !_notesExpanded);
   }
 
   void _copyReleasesLink() {
@@ -134,23 +167,43 @@ class _UpdateSheetState extends State<UpdateSheet> {
           message: '马上就好',
         );
       case UpdatePhase.upToDate:
-        return _StatusView(
-          palette: palette,
-          icon: Icons.check_circle_rounded,
-          title: '已是最新版本',
-          message: '当前 v${_update.currentVersionName}，可以安心专注了',
-          actions: [
-            _PrimaryAction(
-              text: '重新检查',
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _StatusView(
               palette: palette,
-              onTap: _update.check,
+              icon: Icons.check_circle_rounded,
+              title: '已是最新版本',
+              message: '当前 v${_update.currentVersionName}，可以安心专注了',
+              actions: [
+                _PrimaryAction(
+                  text: '重新检查',
+                  palette: palette,
+                  onTap: _update.check,
+                ),
+                const SizedBox(height: 8),
+                _SecondaryAction(
+                  text: _notesExpanded ? '收起更新内容' : '查看本版更新',
+                  palette: palette,
+                  onTap: _toggleCurrentNotes,
+                ),
+                const SizedBox(height: 8),
+                _SecondaryAction(
+                  text: '知道了',
+                  palette: palette,
+                  onTap: () => Navigator.of(context).maybePop(),
+                ),
+              ],
             ),
-            const SizedBox(height: 8),
-            _SecondaryAction(
-              text: '知道了',
-              palette: palette,
-              onTap: () => Navigator.of(context).maybePop(),
-            ),
+            if (_notesExpanded && _notes != null) ...[
+              const SizedBox(height: 16),
+              _NotesPanel(
+                palette: palette,
+                title: 'v${_update.currentVersionName} 更新内容',
+                markdown: _notes!,
+                maxHeight: 240,
+              ),
+            ],
           ],
         );
       case UpdatePhase.available:
@@ -247,31 +300,10 @@ class _UpdateSheetState extends State<UpdateSheet> {
         ),
         if (release.body.trim().isNotEmpty) ...[
           const SizedBox(height: 14),
-          Text(
-            '更新内容',
-            style: TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w700,
-              color: palette.accent,
-              letterSpacing: 1.1,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Container(
-            width: double.infinity,
-            constraints: const BoxConstraints(maxHeight: 180),
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: palette.surface,
-              borderRadius: BorderRadius.circular(AppMetrics.radiusMd),
-              border: Border.all(color: palette.border, width: 1),
-            ),
-            child: SingleChildScrollView(
-              child: ReleaseNotes(
-                markdown: release.body.trim(),
-                palette: palette,
-              ),
-            ),
+          _NotesPanel(
+            palette: palette,
+            title: '更新内容',
+            markdown: release.body.trim(),
           ),
         ],
         const SizedBox(height: 16),
@@ -564,6 +596,53 @@ class _SecondaryAction extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// 更新内容面板：强调色小标题 + 可滚动的 Markdown 正文
+class _NotesPanel extends StatelessWidget {
+  const _NotesPanel({
+    required this.palette,
+    required this.title,
+    required this.markdown,
+    this.maxHeight = 180,
+  });
+
+  final Palette palette;
+  final String title;
+  final String markdown;
+  final double maxHeight;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: TextStyle(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w700,
+            color: palette.accent,
+            letterSpacing: 1.1,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Container(
+          width: double.infinity,
+          constraints: BoxConstraints(maxHeight: maxHeight),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: palette.surface,
+            borderRadius: BorderRadius.circular(AppMetrics.radiusMd),
+            border: Border.all(color: palette.border, width: 1),
+          ),
+          child: SingleChildScrollView(
+            child: ReleaseNotes(markdown: markdown, palette: palette),
+          ),
+        ),
+      ],
     );
   }
 }
