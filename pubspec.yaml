@@ -1,7 +1,7 @@
 name: pomodoro
 description: 番茄钟 · 专注计时器
 publish_to: 'none'
-version: 1.5.1+10
+version: 1.5.2+11
 
 environment:
   sdk: ^3.14.0
@@ -20,3 +20,6 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # 「查看本版更新」按当前版本号从内置 CHANGELOG 截取对应小节
+  assets:
+    - CHANGELOG.md
