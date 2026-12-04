@@ -6,6 +6,19 @@
 发布新版本时：在下面新增一节 `## [x.y.z] - YYYY-MM-DD`，同步修改 `pubspec.yaml` 的 `version`，
 推送到 main 分支后 CI 会把这一节的内容作为 GitHub Release 的正文。
 
+## [1.5.3] - 2026-12-04
+
+### 新增
+
+- 更新包下载支持多源自动测速：GitHub 直连与 ghfast、GH-Proxy、ghproxy.net、Moeyy 等加速镜像并行探测，按实测速度选择最快线路
+- 下载速度低于 64 KB/s（起步宽限 5 秒）时自动切换下一条线路，已下载部分保留并跨线路续传
+- 下载完成后新增 SHA-256 摘要校验（摘要取自 GitHub API），与原有包名、签名、versionCode 校验共同生效
+
+### 变更
+
+- 下载页展示当前线路、实时速度与已下载/总大小，并提示低速自动切换与断点续传
+- 线路集中在 `DownloadSourceConfig` 中管理，可追加新节点或用 `enabled` 停用，详见 `docs/update-download.md`
+
 ## [1.5.2] - 2026-12-04
 
 ### 新增
