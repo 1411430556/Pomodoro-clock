@@ -11,6 +11,14 @@ pluginManagement {
     includeBuild("$flutterSdkPath/packages/flutter_tools/gradle")
 
     repositories {
+        // 国内镜像优先（仅在本地存在镜像配置时生效，CI 上走官方源）
+        val mirror = System.getenv("GRADLE_MAVEN_MIRROR")
+        if (!mirror.isNullOrBlank()) {
+            maven {
+                url = uri(mirror)
+                isAllowInsecureProtocol = false
+            }
+        }
         google()
         mavenCentral()
         gradlePluginPortal()

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../app_scope.dart';
 import '../models/models.dart';
@@ -46,62 +47,81 @@ class Shell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final update = AppScope.of(context).update;
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      body: AuroraBackground(
-        palette: palette,
-        child: AnimatedTheme(
-          data: AppTheme.build(palette),
-          child: Stack(
-            children: [
-              Column(
-                children: [
-                  Expanded(
-                    child: AnimatedSwitcher(
-                      duration: AppMetrics.easeOut,
-                      switchInCurve: AppMetrics.easeOutCurve,
-                      switchOutCurve: Curves.easeIn,
-                      transitionBuilder: (child, animation) {
-                        final offset = Tween<Offset>(
-                          begin: const Offset(0, 0.03),
-                          end: Offset.zero,
-                        ).animate(animation);
-                        return FadeTransition(
-                          opacity: animation,
-                          child: SlideTransition(
-                            position: offset,
-                            child: child,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      // 状态栏图标亮暗跟随主题：深色主题用浅色图标，浅色主题用深色图标。
+      // 不设置的话系统会按窗口默认值绘制，状态栏会变成一条和背景割裂的灰带。
+      value: SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: palette.isDark
+            ? Brightness.light
+            : Brightness.dark,
+        statusBarBrightness: palette.isDark
+            ? Brightness.dark
+            : Brightness.light,
+        systemNavigationBarColor: Colors.transparent,
+        systemNavigationBarIconBrightness: palette.isDark
+            ? Brightness.light
+            : Brightness.dark,
+        systemNavigationBarContrastEnforced: false,
+        systemStatusBarContrastEnforced: false,
+      ),
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: AuroraBackground(
+          palette: palette,
+          child: AnimatedTheme(
+            data: AppTheme.build(palette),
+            child: Stack(
+              children: [
+                Column(
+                  children: [
+                    Expanded(
+                      child: AnimatedSwitcher(
+                        duration: AppMetrics.easeOut,
+                        switchInCurve: AppMetrics.easeOutCurve,
+                        switchOutCurve: Curves.easeIn,
+                        transitionBuilder: (child, animation) {
+                          final offset = Tween<Offset>(
+                            begin: const Offset(0, 0.03),
+                            end: Offset.zero,
+                          ).animate(animation);
+                          return FadeTransition(
+                            opacity: animation,
+                            child: SlideTransition(
+                              position: offset,
+                              child: child,
+                            ),
+                          );
+                        },
+                        child: switch (tab) {
+                          AppTab.timer => TimerScreen(
+                            key: const ValueKey('timer'),
+                            timer: timer,
+                            stats: stats,
+                            settings: settings,
+                            tasks: tasks,
+                            hasUpdate: update.hasUnseenUpdate,
+                            onOpenSettings: onOpenSettings,
+                            onOpenTasks: () => onTabChanged(AppTab.tasks),
                           ),
-                        );
-                      },
-                      child: switch (tab) {
-                        AppTab.timer => TimerScreen(
-                          key: const ValueKey('timer'),
-                          timer: timer,
-                          stats: stats,
-                          settings: settings,
-                          tasks: tasks,
-                          hasUpdate: update.hasUnseenUpdate,
-                          onOpenSettings: onOpenSettings,
-                          onOpenTasks: () => onTabChanged(AppTab.tasks),
-                        ),
-                        AppTab.tasks => TaskScreen(
-                          key: const ValueKey('tasks'),
-                          tasks: tasks,
-                          timer: timer,
-                          onToast: onToast,
-                        ),
-                        AppTab.stats => StatsScreen(
-                          key: const ValueKey('stats'),
-                          stats: stats,
-                        ),
-                      },
+                          AppTab.tasks => TaskScreen(
+                            key: const ValueKey('tasks'),
+                            tasks: tasks,
+                            timer: timer,
+                            onToast: onToast,
+                          ),
+                          AppTab.stats => StatsScreen(
+                            key: const ValueKey('stats'),
+                            stats: stats,
+                          ),
+                        },
+                      ),
                     ),
-                  ),
-                  BottomNav(current: tab, onChanged: onTabChanged),
-                ],
-              ),
-            ],
+                    BottomNav(current: tab, onChanged: onTabChanged),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
