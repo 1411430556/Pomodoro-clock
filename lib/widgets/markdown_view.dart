@@ -6,8 +6,8 @@ import '../theme/mode_palette.dart';
 ///
 /// 支持 `#`~`####` 标题、`-`/`*`/`1.` 列表、`---` 分隔线、普通段落，
 /// 以及行内的 `` `code` ``、`**加粗**` 与 `[文字](链接)`（链接只着色，不跳转）。
-class ReleaseNotes extends StatelessWidget {
-  const ReleaseNotes({
+class MarkdownView extends StatelessWidget {
+  const MarkdownView({
     super.key,
     required this.markdown,
     required this.palette,

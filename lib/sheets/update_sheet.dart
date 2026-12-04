@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../services/changelog_service.dart';
 import '../state/update_controller.dart';
 import '../theme/app_theme.dart';
 import '../theme/mode_palette.dart';
-import '../utils/changelog.dart';
-import '../widgets/release_notes.dart';
+import '../widgets/markdown_view.dart';
 
 /// 检查更新弹层。所有状态都由 [UpdateController] 驱动。
 class UpdateSheet extends StatefulWidget {
@@ -722,7 +722,7 @@ class _NotesPanel extends StatelessWidget {
             border: Border.all(color: palette.border, width: 1),
           ),
           child: SingleChildScrollView(
-            child: ReleaseNotes(markdown: markdown, palette: palette),
+            child: MarkdownView(markdown: markdown, palette: palette),
           ),
         ),
       ],

@@ -3,7 +3,7 @@
 应用内「检查更新」下载 APK 时，部分国内网络直连 GitHub 的下载地址（`release-assets.githubusercontent.com`）速度很慢甚至中断。
 本文说明多源下载的设计、配置方式、校验逻辑与验证方法。相关代码：
 
-- `lib/services/download_source.dart`：线路模型与默认线路列表
+- `lib/models/download_source.dart`：线路模型与默认线路列表
 - `lib/services/apk_downloader.dart`：探测、排序、下载、切换、续传
 - `lib/utils/sha256.dart`：安装包摘要校验（纯 Dart 实现）
 - `lib/state/update_controller.dart`：下载状态对外暴露

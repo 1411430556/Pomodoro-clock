@@ -8,7 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import '../models/release_info.dart';
 import '../services/apk_downloader.dart';
 import '../services/apk_installer.dart';
-import '../services/download_source.dart';
+import '../models/download_source.dart';
 import '../services/storage_service.dart';
 import '../services/update_service.dart';
 import '../utils/semver.dart';

@@ -4,7 +4,7 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pomodoro/models/release_info.dart';
 import 'package:pomodoro/services/apk_downloader.dart';
-import 'package:pomodoro/services/download_source.dart';
+import 'package:pomodoro/models/download_source.dart';
 import 'package:pomodoro/utils/sha256.dart';
 
 const _local = DownloadSource(

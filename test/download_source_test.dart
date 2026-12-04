@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pomodoro/services/download_source.dart';
+import 'package:pomodoro/models/download_source.dart';
 
 void main() {
   group('DownloadSource', () {

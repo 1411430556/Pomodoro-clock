@@ -1,5 +1,3 @@
-import 'package:flutter/services.dart';
-
 /// 从 CHANGELOG 的 Markdown 中截取指定版本的小节正文。
 ///
 /// 小节以 `## [x.y.z] - 日期` 开头，到下一个二级标题前结束；找不到或内容为空时返回 null。
@@ -29,10 +27,4 @@ String? extractChangelogSection(String markdown, String version) {
 
   final body = collected.join('\n').trim();
   return body.isEmpty ? null : body;
-}
-
-/// 读取随包内置的 CHANGELOG.md，并取当前安装版本的更新内容
-Future<String?> loadChangelogSection(String version) async {
-  final markdown = await rootBundle.loadString('CHANGELOG.md');
-  return extractChangelogSection(markdown, version);
 }

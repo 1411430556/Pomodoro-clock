@@ -4,9 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'app_scope.dart';
 import 'models/models.dart';
-import 'screens/stats_screen.dart';
-import 'screens/task_screen.dart';
-import 'screens/timer_screen.dart';
+import 'screens/shell.dart';
 import 'services/audio_service.dart';
 import 'sheets/settings_sheet.dart';
 import 'state/settings_controller.dart';
@@ -17,8 +15,7 @@ import 'state/ui_controller.dart';
 import 'state/update_controller.dart';
 import 'theme/app_theme.dart';
 import 'theme/mode_palette.dart';
-import 'widgets/aurora_background.dart';
-import 'widgets/mode_tabs.dart';
+import 'widgets/toast.dart';
 
 /// 应用根组件
 class PomodoroApp extends StatefulWidget {
@@ -143,6 +140,7 @@ class _PomodoroAppState extends State<PomodoroApp> {
       tasks: _tasks,
       stats: _stats,
       ui: _ui,
+      update: _update,
       child: ListenableBuilder(
         listenable: Listenable.merge([
           _settings,
@@ -175,12 +173,15 @@ class _PomodoroAppState extends State<PomodoroApp> {
                       right: 0,
                       bottom: MediaQuery.paddingOf(context).bottom + 96,
                       child: Center(
-                        child: _Toast(message: _ui.toast!, palette: palette),
+                        child: ToastPill(
+                          message: _ui.toast!,
+                          palette: palette,
+                        ),
                       ),
                     ),
                 ],
               ),
-              home: _Shell(
+              home: Shell(
                 palette: palette,
                 themeMode: themeMode,
                 mode: mode,
@@ -189,7 +190,6 @@ class _PomodoroAppState extends State<PomodoroApp> {
                 tasks: _tasks,
                 stats: _stats,
                 settings: _settings,
-                update: _update,
                 onTabChanged: _ui.setTab,
                 onOpenSettings: _openSettings,
                 onToast: _showToast,
@@ -202,132 +202,3 @@ class _PomodoroAppState extends State<PomodoroApp> {
   }
 }
 
-class _Shell extends StatelessWidget {
-  const _Shell({
-    required this.palette,
-    required this.themeMode,
-    required this.mode,
-    required this.tab,
-    required this.timer,
-    required this.tasks,
-    required this.stats,
-    required this.settings,
-    required this.update,
-    required this.onTabChanged,
-    required this.onOpenSettings,
-    required this.onToast,
-  });
-
-  final Palette palette;
-  final AppThemeMode themeMode;
-  final TimerMode mode;
-  final AppTab tab;
-  final TimerController timer;
-  final TasksController tasks;
-  final StatsController stats;
-  final SettingsController settings;
-  final UpdateController update;
-  final ValueChanged<AppTab> onTabChanged;
-  final VoidCallback onOpenSettings;
-  final ValueChanged<String> onToast;
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      body: AuroraBackground(
-        palette: palette,
-        child: AnimatedTheme(
-          data: AppTheme.build(palette),
-          child: Stack(
-            children: [
-              Column(
-                children: [
-                  Expanded(
-                    child: AnimatedSwitcher(
-                      duration: AppMetrics.easeOut,
-                      switchInCurve: AppMetrics.easeOutCurve,
-                      switchOutCurve: Curves.easeIn,
-                      transitionBuilder: (child, animation) {
-                        final offset = Tween<Offset>(
-                          begin: const Offset(0, 0.03),
-                          end: Offset.zero,
-                        ).animate(animation);
-                        return FadeTransition(
-                          opacity: animation,
-                          child: SlideTransition(
-                            position: offset,
-                            child: child,
-                          ),
-                        );
-                      },
-                      child: switch (tab) {
-                        AppTab.timer => TimerScreen(
-                          key: const ValueKey('timer'),
-                          timer: timer,
-                          stats: stats,
-                          settings: settings,
-                          tasks: tasks,
-                          hasUpdate: update.hasUnseenUpdate,
-                          onOpenSettings: onOpenSettings,
-                          onOpenTasks: () => onTabChanged(AppTab.tasks),
-                        ),
-                        AppTab.tasks => TaskScreen(
-                          key: const ValueKey('tasks'),
-                          tasks: tasks,
-                          timer: timer,
-                          onToast: onToast,
-                        ),
-                        AppTab.stats => StatsScreen(
-                          key: const ValueKey('stats'),
-                          stats: stats,
-                        ),
-                      },
-                    ),
-                  ),
-                  BottomNav(current: tab, onChanged: onTabChanged),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Toast extends StatelessWidget {
-  const _Toast({required this.message, required this.palette});
-
-  final String message;
-  final Palette palette;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      constraints: const BoxConstraints(maxWidth: 320),
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
-      decoration: BoxDecoration(
-        color: palette.surface2,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: palette.borderStrong, width: 1),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: palette.isDark ? 0.4 : 0.12),
-            blurRadius: 24,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Text(
-        message,
-        textAlign: TextAlign.center,
-        style: TextStyle(
-          fontSize: 13,
-          fontWeight: FontWeight.w500,
-          color: palette.text,
-        ),
-      ),
-    );
-  }
-}

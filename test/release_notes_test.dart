@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pomodoro/models/models.dart';
 import 'package:pomodoro/theme/app_theme.dart';
 import 'package:pomodoro/theme/mode_palette.dart';
-import 'package:pomodoro/widgets/release_notes.dart';
+import 'package:pomodoro/widgets/markdown_view.dart';
 
 void main() {
   testWidgets('Release 正文按 Markdown 渲染，不显示原始标记', (tester) async {
@@ -17,7 +17,7 @@ void main() {
           themeMode: AppThemeMode.morandi,
           child: Scaffold(
             body: SingleChildScrollView(
-              child: ReleaseNotes(
+              child: MarkdownView(
                 markdown:
                     '## 番茄钟 v1.5.0\n\n### 新增\n\n'
                     '- 第三套主题 `sakura`\n'

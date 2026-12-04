@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 
-import '../models/models.dart';
-import '../state/settings_controller.dart';
-import '../state/stats_controller.dart';
-import '../state/tasks_controller.dart';
-import '../state/timer_controller.dart';
-import '../state/ui_controller.dart';
+import 'models/models.dart';
+import 'state/settings_controller.dart';
+import 'state/stats_controller.dart';
+import 'state/tasks_controller.dart';
+import 'state/timer_controller.dart';
+import 'state/ui_controller.dart';
+import 'state/update_controller.dart';
 
 /// 全局依赖容器。用 InheritedWidget 手写，避免引入状态管理库。
 class AppScope extends InheritedWidget {
@@ -16,6 +17,7 @@ class AppScope extends InheritedWidget {
     required this.tasks,
     required this.stats,
     required this.ui,
+    required this.update,
     required super.child,
   });
 
@@ -24,6 +26,7 @@ class AppScope extends InheritedWidget {
   final TasksController tasks;
   final StatsController stats;
   final UiController ui;
+  final UpdateController update;
 
   static AppScope of(BuildContext context) {
     final scope = context.dependOnInheritedWidgetOfExactType<AppScope>();

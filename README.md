@@ -8,7 +8,7 @@
 - **任务清单**：给每个番茄绑定任务，完成后自动累加该任务的番茄数
 - **统计**：今日专注分钟数、连续打卡天数、近 7 天柱状图、最近完成记录
 - **设置**：时长自定义、自动开始休息/专注、提示音、震动、主题切换
-- **检查更新**：读取 GitHub Releases 最新版本，语义化版本对比，断点续传下载 APK，校验签名与版本号后引导系统安装；「已是最新版本」下可展开查看当前版本的更新内容（离线读取内置 `CHANGELOG.md`）
+- **检查更新**：读取 GitHub Releases 最新版本，语义化版本对比，断点续传下载 APK，校验签名与版本号后引导系统安装；「已是最新版本」下可展开查看当前版本的更新内容（离线读取内置 `CHANGELOG.md`），也可点「重新检查」在原页面内刷新，结果以 toast 提示
 - **多源下载加速**：下载前并行测速，自动在 GitHub 直连与多个国内加速镜像间挑选最快线路，速度过低自动切换并跨线路续传；校验仍基于 GitHub 官方摘要与 APK 签名，详见 [docs/update-download.md](docs/update-download.md)
 - **三套主题**：默认莫兰迪奶油（`morandi`），可切换霓虹深色（`neon`）与樱花粉（`sakura`），每套主题下三个阶段各有独立配色
 
@@ -105,17 +105,17 @@ release APK 使用仓库中配置的正式签名密钥，同一密钥签名的�
 ```
 lib/
 ├── main.dart              入口，设置 edge-to-edge
-├── app.dart               根组件，串联 5 个 controller
+├── app.dart               根组件，串联 6 个 controller
 ├── app_scope.dart         依赖注入
-├── models/models.dart     数据模型
+├── models/                领域模型（任务/设置/记录/版本信息），models.dart 汇总导出
 ├── theme/
 │   ├── mode_palette.dart  主题 × 阶段的配色矩阵
 │   └── app_theme.dart     圆角、时长、曲线等度量常量
-├── state/                 5 个 ChangeNotifier
-├── screens/               计时 / 任务 / 统计
-├── sheets/                设置抽屉
-├── widgets/               极光背景、进度环、翻牌数字、庆祝、阶段切换、玻璃卡片、调时滚轮
-├── services/              存储、音效、更新检查、多源 APK 下载与安装
+├── state/                 6 个 ChangeNotifier
+├── screens/               主壳与计时 / 任务 / 统计页
+├── sheets/                设置抽屉、检查更新弹层
+├── widgets/               极光背景、进度环、翻牌数字、庆祝、阶段切换、玻璃卡片、调时滚轮、Markdown 渲染、提示条
+├── services/              存储、音效、更新检查、多源 APK 下载与安装、变更日志读取
 └── utils/                 时间格式化、语义化版本比较、SHA-256 摘要
 ```
 

@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:io';
 
+import '../models/download_source.dart';
 import '../models/release_info.dart';
 import '../utils/sha256.dart';
-import 'download_source.dart';
 
 /// 下载过程中的实时状态，供界面展示线路与速度
 class DownloadProgress {
