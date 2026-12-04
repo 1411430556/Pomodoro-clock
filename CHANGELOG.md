@@ -6,6 +6,20 @@
 发布新版本时：在下面新增一节 `## [x.y.z] - YYYY-MM-DD`，同步修改 `pubspec.yaml` 的 `version`，
 推送到 main 分支后 CI 会把这一节的内容作为 GitHub Release 的正文。
 
+## [1.4.4] - 2026-12-04
+
+### 新增
+
+- 设置页新增「检查更新」：读取 GitHub Releases 最新版本，按语义化版本比较后提示
+- 支持断点续传下载 APK，校验包名、签名与 `versionCode` 后引导系统安装
+- 启动后每天静默检查一次，发现新版本时在设置按钮显示红点；安装完成重启后提示已更新
+
+### 变更
+
+- release 包补充 `INTERNET` 与 `REQUEST_INSTALL_PACKAGES` 权限，并配置 FileProvider 供系统安装器读取安装包
+- 依赖新增 `path_provider`，用于定位缓存目录
+- README 同步功能列表、目录结构与已知限制
+
 ## [1.4.3] - 2026-12-03
 
 ### 变更
