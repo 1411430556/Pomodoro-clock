@@ -27,6 +27,9 @@ class _UpdateSheetState extends State<UpdateSheet> {
   bool _notesLoaded = false;
   String? _notes;
 
+  /// 「已是最新版本」页点重新检查时为 true：保持原布局只在按钮上转圈
+  bool _rechecking = false;
+
   @override
   void initState() {
     super.initState();
@@ -60,6 +63,31 @@ class _UpdateSheetState extends State<UpdateSheet> {
       return;
     }
     setState(() => _notesExpanded = !_notesExpanded);
+  }
+
+  Future<void> _recheck() async {
+    if (_rechecking) return;
+    setState(() => _rechecking = true);
+    try {
+      await _update.check();
+    } finally {
+      if (mounted) setState(() => _rechecking = false);
+    }
+    if (!mounted) return;
+    switch (_update.phase) {
+      case UpdatePhase.available:
+        final version = _update.release?.version;
+        widget.onToast(version == null ? '发现新版本' : '发现新版本 v$version');
+        break;
+      case UpdatePhase.upToDate:
+        widget.onToast('已是最新版本');
+        break;
+      case UpdatePhase.error:
+        widget.onToast(_update.errorMessage ?? '检查更新失败，请稍后重试');
+        break;
+      default:
+        break;
+    }
   }
 
   void _copyReleasesLink() {
@@ -159,7 +187,15 @@ class _UpdateSheetState extends State<UpdateSheet> {
   Widget _buildBody(Palette palette) {
     switch (_update.phase) {
       case UpdatePhase.idle:
+        return _StatusView(
+          palette: palette,
+          busy: true,
+          title: '正在连接 GitHub',
+          message: '马上就好',
+        );
       case UpdatePhase.checking:
+        // 从「已是最新版本」页点重新检查时保持原布局，只在按钮上转圈，避免整页跳动
+        if (_rechecking) return _buildUpToDate(palette);
         return _StatusView(
           palette: palette,
           busy: true,
@@ -167,45 +203,7 @@ class _UpdateSheetState extends State<UpdateSheet> {
           message: '马上就好',
         );
       case UpdatePhase.upToDate:
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _StatusView(
-              palette: palette,
-              icon: Icons.check_circle_rounded,
-              title: '已是最新版本',
-              message: '当前 v${_update.currentVersionName}，可以安心专注了',
-              actions: [
-                _PrimaryAction(
-                  text: '重新检查',
-                  palette: palette,
-                  onTap: _update.check,
-                ),
-                const SizedBox(height: 8),
-                _SecondaryAction(
-                  text: _notesExpanded ? '收起更新内容' : '查看本版更新',
-                  palette: palette,
-                  onTap: _toggleCurrentNotes,
-                ),
-                const SizedBox(height: 8),
-                _SecondaryAction(
-                  text: '知道了',
-                  palette: palette,
-                  onTap: () => Navigator.of(context).maybePop(),
-                ),
-              ],
-            ),
-            if (_notesExpanded && _notes != null) ...[
-              const SizedBox(height: 16),
-              _NotesPanel(
-                palette: palette,
-                title: 'v${_update.currentVersionName} 更新内容',
-                markdown: _notes!,
-                maxHeight: 240,
-              ),
-            ],
-          ],
-        );
+        return _buildUpToDate(palette);
       case UpdatePhase.available:
         return _buildAvailable(palette);
       case UpdatePhase.downloading:
@@ -231,6 +229,50 @@ class _UpdateSheetState extends State<UpdateSheet> {
       case UpdatePhase.error:
         return _buildError(palette);
     }
+  }
+
+  Widget _buildUpToDate(Palette palette) {
+    final checking = _rechecking && _update.phase == UpdatePhase.checking;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _StatusView(
+          palette: palette,
+          icon: Icons.check_circle_rounded,
+          title: '已是最新版本',
+          message: '当前 v${_update.currentVersionName}，可以安心专注了',
+          actions: [
+            _PrimaryAction(
+              text: '重新检查',
+              palette: palette,
+              busy: checking,
+              onTap: _recheck,
+            ),
+            const SizedBox(height: 8),
+            _SecondaryAction(
+              text: _notesExpanded ? '收起更新内容' : '查看本版更新',
+              palette: palette,
+              onTap: _toggleCurrentNotes,
+            ),
+            const SizedBox(height: 8),
+            _SecondaryAction(
+              text: '知道了',
+              palette: palette,
+              onTap: () => Navigator.of(context).maybePop(),
+            ),
+          ],
+        ),
+        if (_notesExpanded && _notes != null) ...[
+          const SizedBox(height: 16),
+          _NotesPanel(
+            palette: palette,
+            title: 'v${_update.currentVersionName} 更新内容',
+            markdown: _notes!,
+            maxHeight: 240,
+          ),
+        ],
+      ],
+    );
   }
 
   Widget _buildAvailable(Palette palette) {
@@ -541,17 +583,19 @@ class _PrimaryAction extends StatelessWidget {
     required this.text,
     required this.palette,
     required this.onTap,
+    this.busy = false,
   });
 
   final String text;
   final Palette palette;
   final VoidCallback onTap;
+  final bool busy;
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: onTap,
+      onTap: busy ? null : onTap,
       child: Container(
         height: 48,
         alignment: Alignment.center,
@@ -573,13 +617,29 @@ class _PrimaryAction extends StatelessWidget {
             ),
           ],
         ),
-        child: Text(
-          text,
-          style: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w700,
-            color: Colors.white,
-          ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              text,
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: Colors.white,
+              ),
+            ),
+            if (busy) ...[
+              const SizedBox(width: 8),
+              const SizedBox(
+                width: 15,
+                height: 15,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                ),
+              ),
+            ],
+          ],
         ),
       ),
     );
