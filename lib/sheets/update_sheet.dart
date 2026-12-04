@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../state/update_controller.dart';
 import '../theme/app_theme.dart';
 import '../theme/mode_palette.dart';
+import '../widgets/release_notes.dart';
 
 /// 检查更新弹层。所有状态都由 [UpdateController] 驱动。
 class UpdateSheet extends StatefulWidget {
@@ -22,9 +23,10 @@ class _UpdateSheetState extends State<UpdateSheet> {
   @override
   void initState() {
     super.initState();
-    if (_update.phase == UpdatePhase.idle) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _update.check());
-    }
+    // 每次打开都重新检查；下载、校验、安装阶段会被 check 内部的守卫挡住
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _update.check();
+    });
   }
 
   void _copyReleasesLink() {
@@ -138,6 +140,12 @@ class _UpdateSheetState extends State<UpdateSheet> {
           title: '已是最新版本',
           message: '当前 v${_update.currentVersionName}，可以安心专注了',
           actions: [
+            _PrimaryAction(
+              text: '重新检查',
+              palette: palette,
+              onTap: _update.check,
+            ),
+            const SizedBox(height: 8),
             _SecondaryAction(
               text: '知道了',
               palette: palette,
@@ -243,8 +251,8 @@ class _UpdateSheetState extends State<UpdateSheet> {
             '更新内容',
             style: TextStyle(
               fontSize: 11.5,
-              fontWeight: FontWeight.w600,
-              color: palette.textFaint,
+              fontWeight: FontWeight.w700,
+              color: palette.accent,
               letterSpacing: 1.1,
             ),
           ),
@@ -259,13 +267,9 @@ class _UpdateSheetState extends State<UpdateSheet> {
               border: Border.all(color: palette.border, width: 1),
             ),
             child: SingleChildScrollView(
-              child: Text(
-                release.body.trim(),
-                style: TextStyle(
-                  fontSize: 12.5,
-                  height: 1.6,
-                  color: palette.textDim,
-                ),
+              child: ReleaseNotes(
+                markdown: release.body.trim(),
+                palette: palette,
               ),
             ),
           ),

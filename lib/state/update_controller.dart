@@ -134,7 +134,6 @@ class UpdateController extends ChangeNotifier {
 
   /// 手动或静默检查。静默检查失败时保持 idle，不显示错误
   Future<void> check({bool silent = false}) async {
-    await initialize();
     if (_disposed) return;
     switch (_phase) {
       case UpdatePhase.checking:
@@ -147,14 +146,20 @@ class UpdateController extends ChangeNotifier {
         break;
     }
 
+    // 先切到 checking 再 await，避免连点两次时并发发出两个请求
     _phase = UpdatePhase.checking;
     _errorMessage = null;
     _retryAt = null;
     _notify();
 
+    await initialize();
+    if (_disposed) return;
+
     try {
       final result = await _service.fetchLatest(
-        etag: _state['etag'] as String?,
+        // 手动检查不带上一次的 ETag，无条件拿完整响应，避免 304 复用上一次的无更新结果；
+        // 静默检查仍用 ETag 省配额
+        etag: silent ? _state['etag'] as String? : null,
       );
       final now = DateTime.now().millisecondsSinceEpoch;
       _state['lastCheckAt'] = now;
@@ -194,11 +199,13 @@ class UpdateController extends ChangeNotifier {
       if (remote > local) {
         _asset = _release!.pickApk();
         _phase = UpdatePhase.available;
-        if (!silent || _state['dismissedVersion'] != _release!.version) {
+        // 同一版本用户已经看过就不再亮红点，手动重查也不重复提醒
+        if (_state['dismissedVersion'] != _release!.version) {
           _hasUnseenUpdate = true;
         }
       } else {
         _phase = UpdatePhase.upToDate;
+        _hasUnseenUpdate = false;
       }
     } on UpdateException catch (error) {
       if (silent) {
