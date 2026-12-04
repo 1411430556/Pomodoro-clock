@@ -165,12 +165,26 @@ class _PomodoroAppState extends State<PomodoroApp> {
               debugShowCheckedModeBanner: false,
               navigatorKey: _navigatorKey,
               theme: AppTheme.build(palette),
+              // 提示条放在 Navigator 之上，底部面板（设置、检查更新）打开时也能盖在面板上显示
+              builder: (context, child) => Stack(
+                children: [
+                  ?child,
+                  if (_ui.toast != null)
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: MediaQuery.paddingOf(context).bottom + 96,
+                      child: Center(
+                        child: _Toast(message: _ui.toast!, palette: palette),
+                      ),
+                    ),
+                ],
+              ),
               home: _Shell(
                 palette: palette,
                 themeMode: themeMode,
                 mode: mode,
                 tab: _ui.tab,
-                toast: _ui.toast,
                 timer: _timer,
                 tasks: _tasks,
                 stats: _stats,
@@ -194,7 +208,6 @@ class _Shell extends StatelessWidget {
     required this.themeMode,
     required this.mode,
     required this.tab,
-    required this.toast,
     required this.timer,
     required this.tasks,
     required this.stats,
@@ -209,7 +222,6 @@ class _Shell extends StatelessWidget {
   final AppThemeMode themeMode;
   final TimerMode mode;
   final AppTab tab;
-  final String? toast;
   final TimerController timer;
   final TasksController tasks;
   final StatsController stats;
@@ -276,15 +288,6 @@ class _Shell extends StatelessWidget {
                   BottomNav(current: tab, onChanged: onTabChanged),
                 ],
               ),
-              if (toast != null)
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: MediaQuery.paddingOf(context).bottom + 96,
-                  child: Center(
-                    child: _Toast(message: toast!, palette: palette),
-                  ),
-                ),
             ],
           ),
         ),
